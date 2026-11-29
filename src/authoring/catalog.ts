@@ -205,7 +205,7 @@ publishDraft
   },
   {
     label: "mermaid fence",
-    note: "Plain Markdown, not a tag: a fenced block tagged mermaid renders as a diagram. It is the tool for showing an interaction between parts or branching logic, most often inside the Mechanism explanation; the straight-line logic of one algorithm reads better as a pseudo fence. Choose the type that fits the logic: a flowchart for an ordered path or branches, a sequence diagram for interactions between parts. Keep every node label to a few words; a sentence inside a node defeats the diagram.",
+    note: "Plain Markdown, not a tag: a fenced block tagged mermaid renders as a diagram. It is the tool for showing an interaction between parts or branching logic, most often inside the Mechanism explanation; the straight-line logic of one algorithm reads better as a pseudo fence. Choose the type that fits the logic: a flowchart for an ordered path or branches, a sequence diagram for interactions between parts. A statechart, stateDiagram-v2, is a third type: it shows logic as states and the events that move between them. Much application logic reads well in that form, with a nested state where one state has its own inner steps and a choice state where one event leads to several outcomes. Keep every node label to a few words; a sentence inside a node defeats the diagram.",
     example: `\`\`\`mermaid
 flowchart TD
   req[Request] --> status{Retryable status?}
@@ -213,6 +213,21 @@ flowchart TD
   status -->|yes| budget{Attempts left?}
   budget -->|no| fail
   budget -->|yes| retry[Wait, then retry]
+\`\`\`
+
+\`\`\`mermaid
+stateDiagram-v2
+  [*] --> Draft
+  Draft --> Review: submit
+  state Review {
+    [*] --> Waiting
+    Waiting --> Voted: last reviewer votes
+  }
+  state verdict <<choice>>
+  Review --> verdict: review closes
+  verdict --> Published: every vote approves
+  verdict --> Draft: a vote asks for changes
+  Published --> [*]
 \`\`\``,
   },
   {

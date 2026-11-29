@@ -164,6 +164,12 @@ function localUrls(value: string, ids: ReadonlyMap<string, string>): string {
   });
 }
 
+/* A state diagram marks a choice, fork or join state with one of these three
+   tokens. They look like markup to the tag test below and carry none: each is
+   blanked to a space before the test, so anything written around or between
+   them is still examined. */
+const STATE_STEREOTYPE = /<<(?:choice|fork|join)>>/g;
+
 /** Injectable SVG for `source`, or a typed failure the caller turns into the source view. */
 export const renderDiagram = Effect.fn("Mermaid.renderDiagram")(
   (renderer: MermaidRenderer, id: string, source: string, container: HTMLElement) =>
@@ -175,7 +181,7 @@ export const renderDiagram = Effect.fn("Mermaid.renderDiagram")(
           return Promise.reject(new Error("Diagram exceeds the rendering limit"));
         if (
           /[\\]|\/\*|&(?:#|[a-z]+;)|<\s*[a-z!/]|!\[|\b(?:img|image)["']?\s*:|\bshape["']?\s*:\s*["']?image|(?:url|var|attr|image-set|paint)\s*\(|@(?:import|font-face)/i.test(
-            source,
+            source.replace(STATE_STEREOTYPE, " "),
           )
         ) {
           return Promise.reject(new Error("Diagram resource syntax is not supported"));

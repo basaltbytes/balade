@@ -25,7 +25,7 @@ to answer an anchored question in a separate Markdoc file and repair it with
 `clarificationContext`; payload-only hosts import `@balade/core`. These paths
 share the live clarifier's validator and untrusted-data context framing.
 
-The current package version is `1.36.0`. Its major version matches the
+The current package version is `1.37.0`. Its major version matches the
 walkthrough schema it authors.
 
 ## Contract
@@ -93,7 +93,7 @@ pr: 14
 commit: 9f3c2ad
 meta:
   lang: en
-  balade-authoring: 1.36.0
+  balade-authoring: 1.37.0
 ```
 
 The model cannot replace that version. `balade check` parses the written file

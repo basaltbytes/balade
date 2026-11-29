@@ -107,6 +107,8 @@ describe("the mermaid widget", () => {
     'graph TD\n a["<img src="/pixel">"]',
     "graph TD\n a[bad]\n style a fill:u/*comment*/rl(/pixel)",
     'graph TD\n a["/*"]\n b@{ img: "/pixel" }\n c["*/"]',
+    'stateDiagram-v2\n state a <<choice>>\n a --> b: <img src="/pixel">',
+    'stateDiagram-v2\n state a <<<choice>>img src="/pixel">',
   ])("rejects resource syntax before the renderer can create an image: %s", async (source) => {
     let drawings = 0;
     await draw(
@@ -120,6 +122,21 @@ describe("the mermaid widget", () => {
     );
     expect(drawings).toBe(0);
     expect(container.querySelector('[data-mermaid="unavailable"]')).not.toBeNull();
+  });
+
+  it("draws a state diagram that marks choice, fork and join states", async () => {
+    let drawings = 0;
+    await draw(
+      {
+        render: async () => {
+          drawings += 1;
+          return '<svg id="d3"><g><text>verdict</text></g></svg>';
+        },
+      },
+      "stateDiagram-v2\n state verdict <<choice>>\n state split <<fork>>\n state merge <<join>>\n Review --> verdict",
+    );
+    expect(drawings).toBe(1);
+    expect(container.querySelector('[data-mermaid="drawn"]')?.textContent).toBe("verdict");
   });
 
   it("falls back to the escaped source with a localized note", async () => {

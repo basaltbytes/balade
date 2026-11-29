@@ -62,7 +62,8 @@ A spec usually answers the questions below. Keep the ones your session answered,
 
 Use ordinary Markdown for the narrative. When the content has a shape, a block shows it better than a paragraph:
 
-- A flow, a state machine, or a sequence between parts: a `mermaid` fence.
+- A flow, or a sequence between parts: a `mermaid` fence.
+- Logic that reads as states and the events that move between them: a statechart, a `mermaid` fence that starts with `stateDiagram-v2`.
 - The logic of one algorithm: a `pseudo` fence.
 - A schema, a set of options, or a set of props: `fields`.
 - Alternatives and their trade-offs: `cards`.
