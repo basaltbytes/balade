@@ -37,10 +37,10 @@ describe("compile", () => {
     expect(payload.lang).toBe("en");
     expect(payload.meta).toEqual({ module: "acme_planning", lang: "en" });
     expect(payload.preset).toBeUndefined();
-    expect(payload.pr.number).toBe(42);
-    expect(payload.pr.base).toBe("main");
-    expect(payload.pr.head).toBe("feature/pool");
-    expect(payload.pr.stats.files).toBe(8);
+    expect(payload.pr?.number).toBe(42);
+    expect(payload.pr?.base).toBe("main");
+    expect(payload.pr?.head).toBe("feature/pool");
+    expect(payload.pr?.stats.files).toBe(8);
   });
 
   it("derives the nav tree from groups and sections", () => {

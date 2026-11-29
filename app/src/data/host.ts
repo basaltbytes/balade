@@ -77,7 +77,7 @@ export const decodeHostQa = (
     : parseQaState(state).pipe(
         Effect.flatMap((parsed) =>
           parsed.walkthrough === payload.sourcePath &&
-          parsed.pr === payload.pr.number &&
+          parsed.pr === payload.pr?.number &&
           parsed.stamp === payload.commit
             ? Effect.succeed(parsed)
             : Effect.fail(new ClarificationGenerationChanged()),

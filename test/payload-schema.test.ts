@@ -64,7 +64,9 @@ describe("the payload schemas", () => {
   it.effect("admits only absolute HTTP and HTTPS PR links at the stored payload boundary", () =>
     Effect.gen(function* () {
       for (const url of ["https://forge.example.test/pulls/42", "http://localhost:8000/pr/42"]) {
-        expect((yield* decodePayload({ ...payload, pr: { ...payload.pr, url } })).pr.url).toBe(url);
+        expect((yield* decodePayload({ ...payload, pr: { ...payload.pr, url } })).pr?.url).toBe(
+          url,
+        );
       }
       for (const url of [
         "javascript:alert(1)",

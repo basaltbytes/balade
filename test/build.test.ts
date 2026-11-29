@@ -120,6 +120,8 @@ describe("build", () => {
   );
 
   it("states how many changed files the export discloses", () => {
+    /* A document walkthrough has no diff: only its pinned ranges leave the repository. */
+    expect(exportContentsMessage(0)).toBe("contains only the code ranges the walkthrough pins");
     expect(exportContentsMessage(1)).toBe(
       "contains the full contents of all 1 changed file at both revisions",
     );

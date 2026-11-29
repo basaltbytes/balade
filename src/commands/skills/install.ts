@@ -1,16 +1,11 @@
 /**
- * The install writes: render the skill once, place it under each target
+ * The install writes: render each skill once, place it under each target
  * directory. Always overwrites — the file is generated, and re-running after
  * an upgrade is the whole refresh story.
  */
 
 import { Effect, FileSystem, Path } from "effect";
-import {
-  CLAUDE_SKILL_LOCATION,
-  SHARED_SKILL_LOCATION,
-  SKILL_NAME,
-  skillMd,
-} from "../../authoring/skill.js";
+import { CLAUDE_SKILL_LOCATION, SHARED_SKILL_LOCATION, SKILLS } from "../../authoring/skill.js";
 import { gitToplevel } from "../../shell.js";
 
 export interface SkillsInstallOptions {
@@ -19,7 +14,7 @@ export interface SkillsInstallOptions {
   out?: string;
 }
 
-/** Writes `<target>/balade-authoring/SKILL.md` per target; returns the written paths. */
+/** Writes `<target>/<skill>/SKILL.md` for every skill and target; returns the written paths. */
 export const runSkillsInstall = Effect.fn("runSkillsInstall")(function* (
   options: SkillsInstallOptions,
 ) {
@@ -35,14 +30,16 @@ export const runSkillsInstall = Effect.fn("runSkillsInstall")(function* (
   } else {
     bases.push(path.resolve(options.cwd, options.out));
   }
-  const skill = skillMd();
+  const skills = SKILLS.map(({ name, render }) => ({ name, text: render() }));
   const written: string[] = [];
   for (const base of bases) {
-    const dir = path.join(base, SKILL_NAME);
-    yield* fs.makeDirectory(dir, { recursive: true });
-    const file = path.join(dir, "SKILL.md");
-    yield* fs.writeFileString(file, skill);
-    written.push(file);
+    for (const skill of skills) {
+      const dir = path.join(base, skill.name);
+      yield* fs.makeDirectory(dir, { recursive: true });
+      const file = path.join(dir, "SKILL.md");
+      yield* fs.writeFileString(file, skill.text);
+      written.push(file);
+    }
   }
   return written;
 });

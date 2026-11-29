@@ -35,6 +35,7 @@ export type DiagramEdge = typeof Contract.DiagramEdge.Type;
 
 export type Section = typeof Contract.Section.Type;
 export type ErrorCard = typeof Contract.ErrorCard.Type;
+export type PullRequest = typeof Contract.PullRequest.Type;
 export type Payload = typeof Contract.Payload.Type;
 
 export type ReviewMark = typeof Contract.ReviewMark.Type;

@@ -18,7 +18,12 @@ import {
 import { sha256 } from "../contract/hash.js";
 import { PayloadInvalid } from "../contract/payload.js";
 import { langOf } from "../contract/lang.js";
-import type { CheckDiagnostic, FileEntry, FileStatus, Payload } from "../contract/types.js";
+import type {
+  CheckDiagnostic,
+  FileEntry,
+  FileStatus,
+  PullRequest as PayloadPull,
+} from "../contract/types.js";
 import { CommandExecutor, firstLine, gh, gitOut, gitToplevel } from "../shell.js";
 import { splitDiff } from "./diff.js";
 import { changedLines, sourceLines } from "../contract/diff.js";
@@ -38,7 +43,7 @@ export interface ResolvedPull {
   readonly pin: string;
   readonly base: string;
   readonly head: string;
-  readonly pull: Payload["pr"];
+  readonly pull: PayloadPull;
   readonly files: readonly PullFile[];
   readonly notices: readonly PullNotice[];
 }
@@ -96,6 +101,25 @@ const resolveContext = Effect.fn("resolveContext")(function* (options: ResolveOp
   const root = yield* gitToplevel(options.cwd);
 
   const pin = yield* requireCommit(root, options.commit, options.file);
+  if (Option.isNone(options.pr)) {
+    /* A document walkthrough is a snapshot at its stamp. With no range there is
+       no diff to hydrate and nothing for the stamp to fall behind. */
+    const blobs = yield* readPinnedBlobs(root, pin, new Map(), options.references);
+    const ctx: ResolveContext = {
+      repoRoot: root,
+      pin,
+      baseSha: pin,
+      headSha: pin,
+      headDistance: 0,
+      touched: new Set(),
+      pr: Option.none(),
+      files: [],
+      changed: new Map(),
+      blob: (path) => blobs.get(path) ?? Option.none(),
+    };
+    return { ctx, diagnostics: [] };
+  }
+  const number = options.pr.value;
   let resolution = options.resolution;
   if (resolution?._tag === "PullRange") {
     if (resolution.pull !== undefined) {
@@ -118,10 +142,10 @@ const resolveContext = Effect.fn("resolveContext")(function* (options: ResolveOp
   const requested =
     resolution?._tag === "PullRange" || options.useGh === false
       ? undefined
-      : yield* readPullRequest(root, options.pr);
+      : yield* readPullRequest(root, number);
   const snapshot = yield* makeResolvedPull({
     root,
-    number: options.pr,
+    number,
     pin,
     requested,
     resolution,
@@ -144,10 +168,10 @@ const resolveContext = Effect.fn("resolveContext")(function* (options: ResolveOp
   );
   /* The PR files already carry their content at the pin. Other referenced blobs
      are fetched before compilation, so the compiler's lookup remains pure. */
-  const blobs = new Map<string, Option.Option<readonly string[]>>();
+  const held = new Map<string, Option.Option<readonly string[]>>();
   for (const entry of entries) {
     if (entry.diff !== null) {
-      blobs.set(
+      held.set(
         entry.path,
         entry.diff.newContent === null
           ? Option.none()
@@ -155,33 +179,7 @@ const resolveContext = Effect.fn("resolveContext")(function* (options: ResolveOp
       );
     }
   }
-  const pending = [...new Set(options.references)].filter((path) => !blobs.has(path));
-  if (pending.length > 0) {
-    const held = new Set(
-      (yield* gitOut(
-        [
-          "ls-tree",
-          "-r",
-          "--name-only",
-          "-z",
-          pin,
-          "--",
-          ...pending.map((path) => `:(literal)${path}`),
-        ],
-        root,
-      ))
-        .split("\0")
-        .filter((path) => path !== ""),
-    );
-    for (const path of pending) {
-      blobs.set(
-        path,
-        held.has(path)
-          ? Option.some(sourceLines(yield* gitOut(["show", `${pin}:${path}`], root)))
-          : Option.none(),
-      );
-    }
-  }
+  const blobs = yield* readPinnedBlobs(root, pin, held, options.references);
   const blob = (path: string): Option.Option<readonly string[]> => {
     return blobs.get(path) ?? Option.none();
   };
@@ -193,12 +191,51 @@ const resolveContext = Effect.fn("resolveContext")(function* (options: ResolveOp
     headSha: snapshot.head,
     headDistance: Number.isFinite(headDistance) ? headDistance : 0,
     touched,
-    pr: snapshot.pull,
+    pr: Option.some(snapshot.pull),
     files: entries,
     changed,
     blob,
   };
   return { ctx, diagnostics };
+});
+
+type PinnedBlobs = Map<string, Option.Option<readonly string[]>>;
+
+/** Adds every referenced path `held` lacks, read at the pin; `None` marks a path the pin does not hold. */
+const readPinnedBlobs = Effect.fn("readPinnedBlobs")(function* (
+  root: string,
+  pin: string,
+  held: PinnedBlobs,
+  references: readonly string[],
+) {
+  const blobs: PinnedBlobs = new Map(held);
+  const pending = [...new Set(references)].filter((path) => !blobs.has(path));
+  if (pending.length === 0) return blobs;
+  const present = new Set(
+    (yield* gitOut(
+      [
+        "ls-tree",
+        "-r",
+        "--name-only",
+        "-z",
+        pin,
+        "--",
+        ...pending.map((path) => `:(literal)${path}`),
+      ],
+      root,
+    ))
+      .split("\0")
+      .filter((path) => path !== ""),
+  );
+  for (const path of pending) {
+    blobs.set(
+      path,
+      present.has(path)
+        ? Option.some(sourceLines(yield* gitOut(["show", `${pin}:${path}`], root)))
+        : Option.none(),
+    );
+  }
+  return blobs;
 });
 
 interface MakeResolvedPullOptions {
@@ -254,7 +291,7 @@ export const makeResolvedPull = Effect.fn("makeResolvedPull")(function* (
     { files: 0, additions: 0, deletions: 0 },
   );
   const slug = yield* repoSlug(options.root);
-  const pr: Payload["pr"] = {
+  const pr: PayloadPull = {
     number: options.number,
     url: header?.url ?? pull?.url ?? `https://github.com/${slug}/pull/${options.number}`,
     author:

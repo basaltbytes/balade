@@ -228,7 +228,7 @@ describe("a served PR without a checkout", () => {
       /* SAFETY: one file is served, so the bare endpoint answers the payload side. */
       const payload = (yield* session.api.walkthrough(null)) as Payload;
       expect(payload.walkthrough).toBe(1);
-      expect(payload.pr.number).toBe(42);
+      expect(payload.pr?.number).toBe(42);
       expect(payload.sourcePath).toBe("walkthroughs/valid.md");
 
       /* Review state lands in the clone's `.balade/`, keyed by walkthrough path. */

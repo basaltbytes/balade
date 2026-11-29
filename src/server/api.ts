@@ -205,11 +205,13 @@ function makeApi(ports: ApiPorts): Api {
         .pin(target)
         .pipe(Effect.mapError(walkthroughUnavailable(target)));
       if (Option.isNone(pin)) return yield* new ApiStampUnreadable({ path: target });
+      /* A document is a snapshot at its stamp: later commits do not make it stale. */
+      if (Option.isNone(pin.value.pull)) return { headDistance: 0 };
       const headDistance = yield* ports.repo
-        .distance(pin.value)
+        .distance(pin.value.commit)
         .pipe(Effect.mapError(walkthroughUnavailable(target)));
       if (Option.isNone(headDistance)) {
-        return yield* new ApiStampUnresolvable({ pin: pin.value });
+        return yield* new ApiStampUnresolvable({ pin: pin.value.commit });
       }
       return { headDistance: headDistance.value };
     }),
@@ -252,12 +254,14 @@ const buildIndex = Effect.fn("Api.buildIndex")(function* (ports: ApiPorts) {
     if (Option.isSome(done)) {
       progressFacet.progress = { done: done.value, total: row.value.sections };
     }
+    const pullFacet: PullFacet = {};
+    if (Option.isSome(row.value.pr)) pullFacet.pr = row.value.pr.value;
     entries.push({
       path,
       title: row.value.title,
-      pr: row.value.pr,
       meta: row.value.meta,
       updatedAt: row.value.updatedAt,
+      ...pullFacet,
       ...progressFacet,
     });
   }
@@ -265,6 +269,7 @@ const buildIndex = Effect.fn("Api.buildIndex")(function* (ports: ApiPorts) {
 });
 
 type ProgressFacet = { progress?: NonNullable<IndexEntry["progress"]> };
+type PullFacet = { pr?: number };
 
 const walkthroughUnavailable = (path: string) => (cause: unknown) =>
   new ApiWalkthroughUnavailable({ path, cause });

@@ -12,7 +12,10 @@ import { appRuntime } from "./runtime";
 import { loadReview, saveReview, type ReviewStoreTarget } from "./store";
 
 export function createAppHost(payload: Payload, served: boolean): WalkthroughHost {
-  const storageKey = `balade:${payload.pr.url}#${payload.pr.number}:${payload.sourcePath}`;
+  /* A document has no pull request URL to tell two repositories apart; its stamp does. */
+  const subject =
+    payload.pr === undefined ? payload.commit : `${payload.pr.url}#${payload.pr.number}`;
+  const storageKey = `balade:${subject}:${payload.sourcePath}`;
   const target: ReviewStoreTarget = served
     ? { mode: "served", storageKey, sourcePath: payload.sourcePath }
     : { mode: "export", storageKey };

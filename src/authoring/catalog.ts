@@ -222,8 +222,17 @@ flowchart TD
   },
 ];
 
+const catalogText = (entries: readonly AuthoringTagExample[]): string =>
+  entries.map(({ label, note, example }) => `${label} — ${note}\n${example}`).join("\n\n");
+
 /** The catalog as one prompt or skill fragment. */
-export const tagCatalogText = AUTHORING_TAG_CATALOG.map(
-  ({ label, note, example }) => `${label} — ${note}
-${example}`,
-).join("\n\n");
+export const tagCatalogText = catalogText(AUTHORING_TAG_CATALOG);
+
+/* These entries teach a pull request's diff: the file-section, the diff browser
+   and the translation rows. A document walkthrough has no diff to read. */
+const PULL_ONLY_LABELS: ReadonlySet<string> = new Set(["section", "files", "i18n"]);
+
+/** The catalog for a walkthrough that names no pull request. */
+export const documentTagCatalogText = catalogText(
+  AUTHORING_TAG_CATALOG.filter(({ label }) => !PULL_ONLY_LABELS.has(label)),
+);

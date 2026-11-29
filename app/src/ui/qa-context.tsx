@@ -13,6 +13,7 @@ import {
 } from "react";
 import type { Payload, QaAnchor, QaAskRequest, QaState, QaThread } from "../contract";
 import { askHostQa, loadHostQa, hostAgentStatus, decodeHostQa } from "../data/host";
+import { generationOf } from "../data/review";
 import type { WalkthroughHost } from "../host";
 import { useRenderEffect } from "./render-runtime";
 
@@ -77,13 +78,7 @@ const CURRENT_POLL: QaPollState = { _tag: "Current" };
 const QaContext = createContext<QaApi | null>(null);
 
 function emptyState(payload: Payload): QaState {
-  return {
-    version: 1,
-    walkthrough: payload.sourcePath,
-    pr: payload.pr.number,
-    stamp: payload.commit,
-    threads: [],
-  };
+  return { version: 1, walkthrough: payload.sourcePath, ...generationOf(payload), threads: [] };
 }
 
 export function QaProvider({
@@ -246,7 +241,7 @@ export function QaProvider({
       setRequest(needsSetup ? { _tag: "SettingUp" } : { _tag: "Asking" });
       const submitted = {
         ...request,
-        generation: { pr: payload.pr.number, stamp: payload.commit },
+        generation: generationOf(payload),
       } satisfies QaAskRequest;
       runAppEffect(
         askHostQa(host, submitted, payload).pipe(

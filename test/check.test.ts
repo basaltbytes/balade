@@ -476,6 +476,79 @@ describe("staleness", () => {
   );
 });
 
+describe("a walkthrough without a pull request", () => {
+  let repo: FixtureRepo;
+
+  beforeAll(() => {
+    repo = createFixtureRepo();
+  });
+
+  afterAll(() => repo.cleanup());
+
+  it.effect("is a snapshot at its stamp, free of the review structure and of staleness", () =>
+    Effect.gen(function* () {
+      const path = join(repo.dir, "specs/pool-plan.md");
+      repo.write(
+        "specs/pool-plan.md",
+        `---
+walkthrough: 1
+title: Pool item plan
+commit: ${repo.pin}
+---
+
+{% section id="problem" title="Problem" %}
+The pool item recomputes on every write.
+
+{% code file="models/planning_pool_item.py" from=1 to=4 expect="from odoo import api" /%}
+{% /section %}
+{% section id="decisions" title="Decisions" %}
+Recompute lazily.
+{% /section %}
+`,
+      );
+      /* The plan gets implemented: the file it pins changes after the stamp. */
+      repo.write("models/planning_pool_item.py", "# rewritten after the stamp\n");
+      repo.commit("refactor: implement the plan");
+
+      const loaded = yield* provideLive(loadWalkthrough({ cwd: repo.dir, path }));
+
+      expect(loaded.diagnostics).toEqual([]);
+      expect(loaded.ranges).toMatchObject([
+        { file: "models/planning_pool_item.py", from: 1, to: 4 },
+      ]);
+      expect(loaded.payload).toMatchObject({ commit: repo.pin, headDistance: 0, files: [] });
+      expect(loaded.payload).not.toHaveProperty("pr");
+    }),
+  );
+
+  it.effect("rejects a files block, which has no diff to list", () =>
+    Effect.gen(function* () {
+      const path = join(repo.dir, "specs/with-files.md");
+      repo.write(
+        "specs/with-files.md",
+        `---
+walkthrough: 1
+title: Plan with a diff block
+commit: ${repo.pin}
+---
+
+{% section id="plan" title="Plan" %}
+{% files /%}
+{% /section %}
+`,
+      );
+      const report = yield* provideLive(checkOne({ cwd: repo.dir, path }));
+
+      expect(report.ok).toBe(false);
+      expect(find(report, "files-without-pull")).toMatchObject({
+        level: "error",
+        line: 8,
+        hint: expect.stringContaining("pr: <number>"),
+      });
+    }),
+  );
+});
+
 describe("no walkthrough", () => {
   it.effect("says so instead of failing", () =>
     Effect.gen(function* () {

@@ -126,6 +126,7 @@ export const runBuild = Effect.fn("runBuild")(function* (options: BuildOptions) 
 });
 
 export function exportContentsMessage(changedFileCount: number): string {
+  if (changedFileCount === 0) return "contains only the code ranges the walkthrough pins";
   return (
     `contains the full contents of all ${changedFileCount} changed ` +
     `${changedFileCount === 1 ? "file" : "files"} at both revisions`

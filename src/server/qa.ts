@@ -199,7 +199,7 @@ export class QaWorkflow extends Context.Service<QaWorkflow, QaWorkflowPort>()(
           const current = Option.match(stored, {
             onNone: () => emptyState(path, payload),
             onSome: (state) =>
-              state.pr === payload.pr.number && state.stamp === payload.commit
+              state.pr === payload.pr?.number && state.stamp === payload.commit
                 ? state
                 : emptyState(path, payload),
           });
@@ -529,17 +529,18 @@ function appendTurn(turns: readonly QaTurn[], turn: QaTurn): readonly [QaTurn, .
 }
 
 function emptyState(path: string, payload: Payload): QaState {
-  return {
-    version: 1,
-    walkthrough: path,
-    pr: payload.pr.number,
-    stamp: payload.commit,
-    threads: [],
-  };
+  return { version: 1, walkthrough: path, ...generationOf(payload), threads: [] };
+}
+
+/** The generation a thread is bound to: the stamp, and the pull request when the walkthrough has one. */
+function generationOf(payload: Payload): QaGeneration {
+  return payload.pr === undefined
+    ? { stamp: payload.commit }
+    : { pr: payload.pr.number, stamp: payload.commit };
 }
 
 function generationKey(path: string, payload: Payload): string {
-  return `${path}\0${payload.pr.number}\0${payload.commit}`;
+  return `${path}\0${payload.pr?.number ?? ""}\0${payload.commit}`;
 }
 
 function failPendingThreads(state: QaState, failedAt: string): QaState {
@@ -564,7 +565,7 @@ function requireGeneration(
   payload: Payload,
   expected: QaGeneration,
 ): Effect.Effect<void, QaGenerationChanged> {
-  const actual = { pr: payload.pr.number, stamp: payload.commit } satisfies QaGeneration;
+  const actual = generationOf(payload);
   return actual.pr === expected.pr && actual.stamp === expected.stamp
     ? Effect.void
     : new QaGenerationChanged({ expected, actual });
@@ -594,7 +595,7 @@ function resolveOptions(
   const useGh = options.useGh === undefined ? {} : { useGh: options.useGh };
   return {
     cwd: root,
-    pr: payload.pr.number,
+    pr: Option.map(Option.fromUndefinedOr(payload.pr), (pull) => pull.number),
     commit: payload.commit,
     file: path,
     references,

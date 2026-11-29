@@ -33,6 +33,10 @@ then render it with `balade open`.
 Agents self-check what they authored with `balade check`: validation errors
 say exactly what to fix, so the walkthrough you open is a working one.
 
+The same file format presents a spec or a plan: an agent writes its planning
+session down as a walkthrough with no pull request, and you read it with the
+same diagrams, structured blocks and reader questions.
+
 ## Requirements
 
 - Node.js 22.22.2+, 24.15.0+, or 26+
@@ -62,7 +66,7 @@ npx balade build .agents/walkthroughs/pr-96-loan-refactor.md
 | `build <file>` | Write a self-contained HTML review or, with `--format json`, a resolved payload. Use `--out` for the destination and `--base <sha> --head <sha>` for an explicit PR range. |
 | `agent setup` | Authenticate and choose the model used by generation and live Q&A. |
 | `agent logout` | Remove every provider credential stored by Balade. |
-| `skills install` | Install the bundled authoring skill for coding agents. |
+| `skills install` | Install the bundled authoring skills for coding agents: one for pull requests, one for specs. |
 
 Run `npx balade <command> --help` for all flags.
 
@@ -179,7 +183,7 @@ plus preparation, model-turn and check timing.
 Use `--no-open` for scripts and CI. Use `--verbose` to print model-visible text
 and allowlisted tool calls; provider-hidden reasoning remains hidden.
 
-Generated frontmatter records authoring package version `1.34.0`. See the
+Generated frontmatter records authoring package version `1.35.0`. See the
 [authoring package](docs/authoring-package.md) for the tag catalog, rubric and
 version policy.
 
@@ -200,13 +204,31 @@ pr: 96
 commit: 9f3c2ad
 meta:
   module: acme_loan
-  balade-authoring: 1.34.0
+  balade-authoring: 1.35.0
 ---
 ```
 
 `commit` must be a reachable SHA with 7 to 40 hexadecimal characters. The app
 shows a stale notice when the PR head moves past it. `check` reports whether new
 commits touch referenced content.
+
+A walkthrough can also present a document that is not a pull request, such as a
+spec or a plan. Leave `pr` out of the frontmatter:
+
+```yaml
+---
+walkthrough: 1
+title: Retry failed uploads
+commit: 9f3c2ad
+---
+```
+
+Without `pr`, the walkthrough is a snapshot at `commit`. Code ranges resolve at
+that commit and stay valid when later commits change the files, and the app
+shows the title and the commit with no pull-request header. The `overview`
+opening and the closing `{% files /%}` block described below apply only to a
+walkthrough that names a pull request; a `files` block has no diff to list
+without one, so `check` rejects it.
 
 The body uses Markdoc:
 
@@ -227,7 +249,7 @@ language is known, plain otherwise, so pseudo-code works. A fence tagged
 reach the app. The authoring package documents the other blocks and structural
 rules.
 
-A walkthrough opens with a section whose id is `overview`, and ends with a `{% files /%}` block, the full-PR diff browser that
+A pull-request walkthrough opens with a section whose id is `overview`, and ends with a `{% files /%}` block, the full-PR diff browser that
 lists every changed file with a viewed mark. That block can hold
 `{% filegroup /%}` children to group the browser into collapsible sections:
 
@@ -281,16 +303,23 @@ exports from a dedicated HTTP origin.
 
 ## Authoring with another agent
 
-Install the generated authoring skill into the repository:
+Install the generated authoring skills into the repository:
 
 ```sh
 npx balade skills install
 ```
 
-This writes `.agents/skills/balade-authoring/SKILL.md`. If the repository has a
-`.claude/` directory, it also writes
-`.claude/skills/balade-authoring/SKILL.md`. Re-run the command after upgrading
-balade; if the installed skill is stale, `check` reports the version mismatch.
+This writes two skills under `.agents/skills/`:
+
+- `balade-authoring/SKILL.md` teaches an agent to write a walkthrough for a
+  pull request.
+- `balade-spec/SKILL.md` teaches an agent to write the current spec or planning
+  session down as a walkthrough with no pull request. Ask the agent for a
+  balade spec at the end of the session, then read it with `balade open`.
+
+If the repository has a `.claude/` directory, both skills are also written under
+`.claude/skills/`. Re-run the command after upgrading balade; if an installed
+skill is stale, `check` reports the version mismatch.
 
 Use `--out <dir>` for another skill layout (other coding agent harnesses). The npm package also includes the rendered skill under `dist/skill/`.
 

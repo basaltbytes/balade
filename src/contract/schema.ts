@@ -360,7 +360,7 @@ export const PullUrl = Schema.String.check(
   ),
 );
 
-const PullRequest = Schema.Struct({
+export const PullRequest = Schema.Struct({
   number: Schema.Int,
   url: PullUrl,
   author: Schema.String,
@@ -399,8 +399,9 @@ export const Payload = Schema.Struct({
   /** Free domain keys rendered as header chips. */
   meta: StringMap,
   preset: Schema.optionalKey(Schema.String),
-  pr: PullRequest,
-  /** All changed files at the pin. */
+  /** The pull request under review; absent when the walkthrough presents a document. */
+  pr: Schema.optionalKey(PullRequest),
+  /** All changed files at the pin; empty without a pull request. */
   files: Schema.Array(FileEntry),
   nav: Schema.Array(NavNode),
   sections: Schema.Array(Section),
@@ -422,7 +423,7 @@ export const ReviewMark = Schema.Struct({
 export const ReviewState = Schema.Struct({
   version: Schema.Literal(1),
   walkthrough: Schema.String,
-  pr: Schema.Int,
+  pr: Schema.optionalKey(Schema.Int),
   stamp: Schema.String,
   /** Keyed by section id. */
   sections: Schema.Record(Schema.String, ReviewMark),
@@ -451,7 +452,7 @@ export const QaTurnId = Schema.String.pipe(
 );
 
 export const QaGeneration = Schema.Struct({
-  pr: Schema.Int,
+  pr: Schema.optionalKey(Schema.Int),
   stamp: Schema.String,
 });
 
@@ -504,7 +505,7 @@ export const QaThread = Schema.Union([
 export const QaState = Schema.Struct({
   version: Schema.Literal(1),
   walkthrough: Schema.String,
-  pr: Schema.Int,
+  pr: Schema.optionalKey(Schema.Int),
   stamp: Schema.String,
   threads: Schema.Array(QaThread),
 });
@@ -527,7 +528,7 @@ export const QaAskRequest = Schema.Union([
 export const IndexEntry = Schema.Struct({
   path: Schema.String,
   title: Schema.String,
-  pr: Schema.Int,
+  pr: Schema.optionalKey(Schema.Int),
   meta: StringMap,
   updatedAt: Schema.String,
   progress: Schema.optionalKey(
@@ -583,7 +584,8 @@ export const Commit = Schema.String.pipe(Schema.check(Schema.isPattern(/^[0-9a-f
 export const Frontmatter = Schema.Struct({
   walkthrough: Schema.Literal(1),
   title: Schema.String,
-  pr: Schema.Int,
+  /** The pull request the walkthrough reviews; absent for a document walkthrough. */
+  pr: Schema.optionalKey(Schema.Int),
   commit: Commit,
   meta: StringMap,
   preset: Schema.optionalKey(Schema.String),

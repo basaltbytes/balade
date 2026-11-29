@@ -74,7 +74,7 @@ describe("blocks without a repository", () => {
     headSha: "0".repeat(40),
     headDistance: 0,
     touched: new Set(),
-    pr: {
+    pr: Option.some({
       number: 1,
       url: "https://example.test/pull/1",
       author: "octocat",
@@ -83,7 +83,7 @@ describe("blocks without a repository", () => {
       head: "feature",
       commits: 1,
       stats: { files: 0, additions: 0, deletions: 0 },
-    },
+    }),
     files: [],
     changed: new Map(),
     blob: () => Option.none(),

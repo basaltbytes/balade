@@ -3,7 +3,7 @@
  * served mode calls this per request; `check` calls it per discovered file.
  */
 
-import { Effect, Match, Path } from "effect";
+import { Effect, Match, Option, Path } from "effect";
 import type { Lang, CheckDiagnostic, Payload, RangeEcho } from "../contract/types.js";
 import {
   ContextResolver,
@@ -71,7 +71,7 @@ export const loadWalkthrough = Effect.fn("loadWalkthrough")(function* (options: 
   const request: ResolveOptions = {
     cwd:
       options.repository ?? (options.source === undefined ? path.dirname(absolute) : options.cwd),
-    pr: frontmatter.pr,
+    pr: Option.fromUndefinedOr(frontmatter.pr),
     commit: frontmatter.commit,
     file: givenPath,
     references: referencedFiles(valid),

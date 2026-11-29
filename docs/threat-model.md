@@ -191,7 +191,8 @@ they describe.
   schema for stored payloads and names unsupported safe integer versions with
   `PayloadFormatUnsupported` before decoding their shape. Malformed versions,
   including unsafe integers, remain typed `PayloadInvalid` errors.
-- The schema checks the shape and the HTTP/HTTPS protocol of `pr.url`.
+- The schema checks the shape and the HTTP/HTTPS protocol of `pr.url`. A
+  walkthrough with no pull request carries no `pr` block, so it has no URL.
   Expensive consumers enforce their own length and work limits, as recorded below and in
   [#74](https://github.com/basaltbytes/balade/issues/74).
 

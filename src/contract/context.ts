@@ -8,23 +8,24 @@
 import { Context, Schema, type Effect, type Option } from "effect";
 import { PullUrl } from "./schema.js";
 import type { PayloadInvalid } from "./payload.js";
-import type { CheckDiagnostic, FileEntry, Payload } from "./types.js";
+import type { CheckDiagnostic, FileEntry, PullRequest } from "./types.js";
 
 export interface ResolveContext {
   /** Absolute path of the repository root. */
   repoRoot: string;
   /** Full SHA the walkthrough is stamped against. */
   pin: string;
-  /** Full SHA of the diff base (PR base, else merge-base with the default branch). */
+  /** Full SHA of the diff base (PR base, else merge-base with the default branch); the pin for a document. */
   baseSha: string;
-  /** Full SHA of the current PR head. The branch names live on `pr.base` / `pr.head`. */
+  /** Full SHA of the current PR head; the pin for a document. The branch names live on `pr.base` / `pr.head`. */
   headSha: string;
-  /** Commits between the stamp and the head; > 0 shows the stale banner. */
+  /** Commits between the stamp and the head; > 0 shows the stale banner. Always 0 for a document. */
   headDistance: number;
   /** Paths any commit in `stamp..head` touched. */
   touched: ReadonlySet<string>;
-  pr: Payload["pr"];
-  /** Every changed file of the PR at the pin, without author-supplied fields. */
+  /** `None` for a document walkthrough: a snapshot at its stamp, with no range and no diff. */
+  pr: Option.Option<PullRequest>;
+  /** Every changed file of the PR at the pin, without author-supplied fields; empty for a document. */
   files: readonly FileEntry[];
   /** Change overlay per path: new-file line numbers the PR added or modified. */
   changed: ReadonlyMap<string, ReadonlySet<number>>;
@@ -84,7 +85,8 @@ export class CommitUnresolvable extends Schema.TaggedError<CommitUnresolvable>()
 export interface ResolveOptions {
   /** Any directory inside the repository. */
   cwd: string;
-  pr: number;
+  /** The frontmatter's pull request number; `None` resolves a document walkthrough. */
+  pr: Option.Option<number>;
   /** The stamped commit SHA from the frontmatter. */
   commit: string;
   /** Repo-relative path of the walkthrough file, for diagnostics. */
