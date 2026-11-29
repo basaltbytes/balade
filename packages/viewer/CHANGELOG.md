@@ -1,5 +1,24 @@
 # @balade/viewer
 
+## 0.20.0
+
+### Minor Changes
+
+- d127691: A walkthrough can present a spec or a plan instead of a pull request. Leave `pr` out of the frontmatter: the walkthrough is then a snapshot at its `commit`, with no diff, no staleness check, no `overview` or closing `{% files /%}` requirement, and a header that shows only the title and the commit. `balade skills install` now also writes a `balade-spec` skill that teaches a coding agent to write the current spec or planning session down as such a walkthrough.
+  
+  The payload's `pr` block is optional, and so is `pr` in review state, clarification state and index entries. Hosts that read `payload.pr` must handle its absence. A `files` block in a walkthrough without `pr` fails `check` with `files-without-pull`.
+
+### Patch Changes
+
+- 11dfa28: Depend on `effect` and `@effect/platform-node` 4.1.7. A project that installed `balade` received two copies of `effect`: 4.1.2 for the CLI and the latest 4.x for the `@balade/core` peer, so the library's Effect types did not match the project's own.
+- 0110bcd: The `balade-spec` skill also covers a spec that already exists in an issue or a file: the agent reads the source in full, keeps its decisions and open questions as written, and records the origin under `meta.source`. Authoring package 1.36.0.
+- 8a53169: The authoring guidance and both skills teach the statechart as one more way to explain logic: a `mermaid` fence that starts with `stateDiagram-v2`. A state diagram that marks a choice, fork or join state (`<<choice>>`, `<<fork>>`, `<<join>>`) now draws; before, the app showed its source instead. Authoring package 1.37.0.
+- Updated dependencies [d127691]
+- Updated dependencies [11dfa28]
+- Updated dependencies [0110bcd]
+- Updated dependencies [8a53169]
+  - @balade/core@0.20.0
+
 ## 0.19.0
 
 ### Minor Changes
