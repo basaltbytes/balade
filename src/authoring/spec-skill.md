@@ -1,6 +1,6 @@
 ---
 name: {{skill-name}}
-description: Write the current spec, plan or design session down as a balade walkthrough — a committed Markdoc file that balade renders as an interactive document with diagrams, structured blocks and reader questions. Use when asked to turn the conversation into a balade spec. No interview, only synthesis of what was already discussed.
+description: Write a spec down as a balade walkthrough — a committed Markdoc file that balade renders as an interactive document with diagrams, structured blocks and reader questions. The spec is the current spec, plan or design session, or one that already exists in an issue or a file. Use when asked to turn the conversation, an issue or a document into a balade spec. No interview, only synthesis of what is already written or discussed.
 {{meta-key}}: {{package-version}}
 ---
 
@@ -9,6 +9,8 @@ description: Write the current spec, plan or design session down as a balade wal
 # Write the session down as a balade spec
 
 This skill takes the current conversation and your understanding of the codebase and writes the spec as a balade walkthrough. Do not interview the user: synthesize what you already know.
+
+The spec may already exist as an issue or a file. That text is then the source. Read all of it first: `gh issue view <number> --comments` for an issue, the whole file for a document. Keep its decisions, numbers and open questions as written: you restructure the source, you do not reinterpret it. Record where it came from under `meta.source` as a quoted string, for example `source: "issue #412"`; the header shows it. The walkthrough is a snapshot, so a later edit of the source does not change it.
 
 Balade renders the file as an interactive document. The reader moves through the sections from a sidebar, reads diagrams and structured blocks where prose would be long, marks each section reviewed, and selects a passage to ask a question about it.
 

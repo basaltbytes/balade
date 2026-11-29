@@ -25,7 +25,7 @@ to answer an anchored question in a separate Markdoc file and repair it with
 `clarificationContext`; payload-only hosts import `@balade/core`. These paths
 share the live clarifier's validator and untrusted-data context framing.
 
-The current package version is `1.35.0`. Its major version matches the
+The current package version is `1.36.0`. Its major version matches the
 walkthrough schema it authors.
 
 ## Contract
@@ -93,7 +93,7 @@ pr: 14
 commit: 9f3c2ad
 meta:
   lang: en
-  balade-authoring: 1.35.0
+  balade-authoring: 1.36.0
 ```
 
 The model cannot replace that version. `balade check` parses the written file
@@ -291,8 +291,8 @@ suite is excluded from the normal Vitest config and from `pnpm test`.
 writes them under `.agents/skills/` at the repository root — the shared
 convention Codex, opencode, Cursor, recent Claude Code, and other agents read.
 `balade-authoring/` teaches the pull-request walkthrough. `balade-spec/`
-teaches an agent to write the current spec or planning session down as a
-walkthrough with no `pr` key: its prose is `src/authoring/spec-skill.md`, and
+teaches an agent to write a spec down as a walkthrough with no `pr` key, from
+the current session or from an existing issue or file: its prose is `src/authoring/spec-skill.md`, and
 it carries the tag catalog without the entries that read a pull request's diff
 (the file-section, `files` and `i18n`).
 When `.claude/` already exists the command also writes both under
