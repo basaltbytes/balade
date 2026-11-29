@@ -41,7 +41,9 @@ jobs:
       - run: pnpm test
         env: { PI_OFFLINE: "1" }
   npm-package:
-    runs-on: ubuntu-latest
+    # Playwright 1.58.2 installs no Chromium dependencies on Ubuntu 26.04,
+    # which `ubuntu-latest` now resolves to.
+    runs-on: ubuntu-24.04
     concurrency:
       group: pkg-pr-new-${{ github.event.pull_request.number || github.run_id }}
       cancel-in-progress: true
