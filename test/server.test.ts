@@ -362,7 +362,7 @@ async function exercise(url: string, path: string, signal: AbortSignal): Promise
   expect(await qa.json()).toMatchObject({
     version: 1,
     walkthrough: path,
-    pr: payload.pr.number,
+    pr: payload.pr?.number,
     stamp: payload.commit,
     threads: [],
   });
@@ -404,6 +404,7 @@ async function exercise(url: string, path: string, signal: AbortSignal): Promise
 
   const first = payload.sections[0];
   if (first === undefined) throw new Error("the fixture payload has no section");
+  if (payload.pr === undefined) throw new Error("the fixture payload has no pull request");
   const state: ReviewState = {
     version: 1,
     walkthrough: path,
@@ -610,6 +611,50 @@ describe("the index", () => {
   );
 });
 
+describe("a served walkthrough without a pull request", () => {
+  it.effect("serves a payload with no pull request and never reports it stale", () =>
+    Effect.gen(function* () {
+      const repo = createFixtureRepo();
+      yield* Effect.addFinalizer(() => Effect.sync(repo.cleanup));
+      repo.write(
+        "specs/plan.md",
+        `---
+walkthrough: 1
+title: Pool item plan
+commit: ${repo.pin}
+---
+
+{% section id="problem" title="Problem" %}
+The pool item recomputes on every write.
+{% /section %}
+`,
+      );
+      /* Committing the spec moves HEAD past its own stamp. */
+      repo.commit("docs: pool item plan");
+
+      const prepared = yield* provideLive(
+        prepareSession({
+          cwd: repo.dir,
+          selection: { kind: "files", paths: [join(repo.dir, "specs/plan.md")] },
+        }),
+      );
+      if (prepared._tag !== "SessionReady") return yield* Effect.die(prepared._tag);
+      const { api } = prepared.session;
+
+      const payload = yield* api.walkthrough(null);
+      expect(payload).toMatchObject({ title: "Pool item plan", files: [] });
+      expect(payload).not.toHaveProperty("pr");
+      expect(yield* api.staleness(null)).toEqual({ headDistance: 0 });
+      expect(yield* api.readQa(null)).toEqual({
+        version: 1,
+        walkthrough: "specs/plan.md",
+        stamp: repo.pin,
+        threads: [],
+      });
+    }).pipe(Effect.scoped),
+  );
+});
+
 describe("review-state files", () => {
   let repo: FixtureRepo;
 
@@ -806,13 +851,8 @@ describe("review-state files", () => {
         const isolated = createFixtureRepo();
         yield* Effect.addFinalizer(() => Effect.sync(isolated.cleanup));
         const options = { repoRoot: isolated.dir, gitCommonDir: join(isolated.dir, ".git") };
-        const qaState: QaState = {
-          version: 1,
-          walkthrough: state.walkthrough,
-          pr: state.pr,
-          stamp: state.stamp,
-          threads: [],
-        };
+        const { sections: _sections, files: _files, ...generation } = state;
+        const qaState: QaState = { ...generation, threads: [] };
         const writeReview = Effect.gen(function* () {
           const store = yield* ReviewStateStore;
           yield* store.write(state.walkthrough, state);
@@ -873,7 +913,7 @@ describe("the payload cache", () => {
       slug: "fixture/repo",
       head: Effect.sync(() => head),
       source: () => Effect.succeed(""),
-      pin: () => Effect.succeed(Option.some(pin)),
+      pin: () => Effect.succeed(Option.some({ commit: pin, pull: Option.some(42) })),
       distance: () => Effect.succeed(Option.none()),
       row: () => Effect.succeed(Option.none()),
       load: (sourcePath) =>

@@ -1,16 +1,17 @@
-/** `balade skills`: materialize the generated authoring skill into the host repository. */
+/** `balade skills`: materialize the generated authoring skills into the host repository. */
 
 import { Effect, Option } from "effect";
 import type { PlatformError } from "effect/PlatformError";
 import { Command, Flag } from "effect/cli";
 import { AUTHORING_PACKAGE_VERSION } from "../../authoring/package.js";
+import { SKILLS } from "../../authoring/skill.js";
 import type { CommandFailed, NotARepository } from "../../contract/context.js";
 import { stdoutTheme, stopMessage, writeStdout } from "../../terminal.js";
 import { runSkillsInstall, type SkillsInstallOptions } from "./install.js";
 
 const out = Flag.String("out").pipe(
   Flag.withDescription(
-    "Write <dir>/balade-authoring/SKILL.md instead of the conventional agent directories",
+    "Write <dir>/<skill>/SKILL.md instead of the conventional agent directories",
   ),
   Flag.optional,
 );
@@ -22,7 +23,7 @@ const installCommand = Command.make("install", { out }, (config) =>
     const written = yield* runSkillsInstall(installOptions);
     for (const file of written) writeStdout(`wrote ${stdoutTheme.emphasis(file)}\n`);
     writeStdout(
-      `Installed the balade-authoring skill (authoring package ${AUTHORING_PACKAGE_VERSION}). Re-run after upgrading balade to refresh it.\n`,
+      `Installed the ${SKILLS.map(({ name }) => name).join(" and ")} skills (authoring package ${AUTHORING_PACKAGE_VERSION}). Re-run after upgrading balade to refresh them.\n`,
     );
   }).pipe(
     Effect.catch((error) =>
@@ -33,7 +34,7 @@ const installCommand = Command.make("install", { out }, (config) =>
   ),
 ).pipe(
   Command.withDescription(
-    "Render the balade-authoring skill into .agents/skills/, plus .claude/skills/ when the repository uses Claude Code",
+    "Render the balade-authoring and balade-spec skills into .agents/skills/, plus .claude/skills/ when the repository uses Claude Code",
   ),
 );
 
@@ -51,6 +52,6 @@ function installErrorMessage(error: InstallError): string {
 }
 
 export const skillsCommand = Command.make("skills").pipe(
-  Command.withDescription("Manage the generated authoring skill for coding agents"),
+  Command.withDescription("Manage the generated authoring skills for coding agents"),
   Command.withSubcommands([installCommand]),
 );

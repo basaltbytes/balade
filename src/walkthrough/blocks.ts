@@ -524,7 +524,7 @@ function filesBlock(node: Node, env: CompileEnv, sectionId: string): Block {
       level: "warning",
       file: env.file,
       line: lineOf(node),
-      message: "The `files` filter matches nothing in this PR.",
+      message: "The `files` filter matches no changed file.",
       hint: `Check the filter: ${filter.text}. Statuses are ${FILE_STATUSES.join(", ")}.`,
     });
   }

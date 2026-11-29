@@ -8,7 +8,10 @@ import {
   CLAUDE_SKILL_LOCATION,
   SHARED_SKILL_LOCATION,
   SKILL_NAME,
+  SKILLS,
+  SPEC_SKILL_NAME,
   skillMd,
+  specSkillMd,
 } from "../src/authoring/skill.js";
 import { skillStalenessHints } from "../src/commands/check/skill.js";
 import { runSkillsInstall } from "../src/commands/skills/install.js";
@@ -64,6 +67,19 @@ describe("the generated authoring skill", () => {
   });
 });
 
+describe("the generated spec skill", () => {
+  it("renders a stamped SKILL.md whose taught envelope names no pull request", () => {
+    const skill = specSkillMd();
+    const block = frontmatterBlock(skill);
+    expect(block).toContain(`name: ${SPEC_SKILL_NAME}`);
+    expect(block).toContain(`${AUTHORING_META_KEY}: ${AUTHORING_PACKAGE_VERSION}`);
+    const envelope = /```yaml\n---\n([\s\S]*?)---\n```/.exec(skill)?.[1];
+    expect(envelope).toContain("walkthrough: 1");
+    expect(envelope).toContain("commit: ");
+    expect(envelope).not.toMatch(/^pr:/m);
+  });
+});
+
 describe("skills install and the check staleness hint", () => {
   let repo: FixtureRepo;
   const scratchDirs: string[] = [];
@@ -88,24 +104,30 @@ describe("skills install and the check staleness hint", () => {
     /* git and node spell the same directory differently (symlinked /var on
        macOS, short-vs-long form on Windows); compare canonical paths. */
     const canon = (file: string) => realpathSync.native(file);
-    const shared = () => canon(join(repo.dir, SHARED_SKILL_LOCATION, SKILL_NAME, "SKILL.md"));
-    const claude = () => canon(join(repo.dir, CLAUDE_SKILL_LOCATION, SKILL_NAME, "SKILL.md"));
+    const under = (location: string) =>
+      SKILLS.map(({ name }) => canon(join(repo.dir, location, name, "SKILL.md")));
 
     /* No `.claude/` folder yet: a non-Claude repository never grows one. */
     const first = await install({ cwd: repo.dir });
-    expect(first.map(canon)).toEqual([shared()]);
+    expect(first.map(canon)).toEqual(under(SHARED_SKILL_LOCATION));
 
     mkdirSync(join(repo.dir, ".claude"), { recursive: true });
     const written = await install({ cwd: repo.dir });
-    expect(written.map(canon)).toEqual([claude(), shared()]);
-    for (const file of written) expect(readFileSync(file, "utf8")).toBe(skillMd());
+    expect(written.map(canon)).toEqual([
+      ...under(CLAUDE_SKILL_LOCATION),
+      ...under(SHARED_SKILL_LOCATION),
+    ]);
+    const texts = SKILLS.map(({ render }) => render());
+    expect(written.map((file) => readFileSync(file, "utf8"))).toEqual([...texts, ...texts]);
     /* A refresh overwrites in place. */
     expect((await install({ cwd: repo.dir })).map(canon)).toEqual(written.map(canon));
   });
 
   it("writes one custom directory with --out", async () => {
     const written = await install({ cwd: repo.dir, out: "dist/skill" });
-    expect(written).toEqual([join(repo.dir, "dist/skill", SKILL_NAME, "SKILL.md")]);
+    expect(written).toEqual(
+      SKILLS.map(({ name }) => join(repo.dir, "dist/skill", name, "SKILL.md")),
+    );
     expect(readFileSync(written[0] ?? "", "utf8")).toBe(skillMd());
   });
 

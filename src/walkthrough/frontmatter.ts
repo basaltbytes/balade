@@ -1,6 +1,7 @@
 /**
- * Frontmatter envelope: required `walkthrough`, `title`, `pr`, `commit`;
- * optional `meta` map and `preset`; every other top-level key is an error.
+ * Frontmatter envelope: required `walkthrough`, `title`, `commit`; optional
+ * `pr` (absent for a document walkthrough), `meta` map and `preset`; every
+ * other top-level key is an error.
  */
 
 import { Predicate, Result, Schema, SchemaIssue } from "effect";
@@ -12,8 +13,8 @@ export type { Frontmatter } from "../contract/types.js";
 
 const SCHEMA_VERSION = 1;
 
-const REQUIRED = ["walkthrough", "title", "pr", "commit"] as const;
-const OPTIONAL = ["meta", "preset"] as const;
+const REQUIRED = ["walkthrough", "title", "commit"] as const;
+const OPTIONAL = ["pr", "meta", "preset"] as const;
 const KNOWN: readonly string[] = [...REQUIRED, ...OPTIONAL];
 
 type RequiredKey = (typeof REQUIRED)[number];
@@ -21,7 +22,6 @@ type RequiredKey = (typeof REQUIRED)[number];
 const REQUIRED_HINTS = {
   walkthrough: `Write \`walkthrough: ${SCHEMA_VERSION}\` — it declares the schema version.`,
   title: 'Write `title: "…"` — it heads the walkthrough.',
-  pr: "Write `pr: 96` — the pull-request number the walkthrough describes.",
   commit: "Write `commit: <sha>` — the commit the walkthrough was authored against.",
 } satisfies Readonly<Record<RequiredKey, string>>;
 
@@ -39,12 +39,12 @@ const INVALID_FIELDS = [
   {
     key: "pr",
     message: () => "`pr` must be the pull-request number.",
-    hint: "Write `pr: 96`, without quotes or a `#`.",
+    hint: "Write `pr: 96`, without quotes or a `#`. Leave the key out when the walkthrough presents a document instead of a pull request.",
   },
   {
     key: "commit",
     message: () => "`commit` must be the stamped commit SHA.",
-    hint: "Write the SHA of the PR head you authored against: `commit: 9f3c2ad…`.",
+    hint: "Write the SHA you authored against — the PR head, or `git rev-parse HEAD` for a document: `commit: 9f3c2ad…`.",
   },
   {
     key: "preset",
@@ -56,14 +56,14 @@ const INVALID_FIELDS = [
 /** YAML scalars under `meta` become strings in the resolved contract. */
 const MetaScalar = Schema.Union([Schema.String, Schema.Finite, Schema.Boolean]);
 const { walkthrough, title, pr, commit } = FrontmatterSchema.fields;
-const RequiredFrontmatterInput = Schema.Struct({
+const EnvelopeInput = Schema.Struct({
   walkthrough,
   title,
-  pr,
   commit,
+  pr,
 });
 const FrontmatterInput = Schema.Struct({
-  ...RequiredFrontmatterInput.fields,
+  ...EnvelopeInput.fields,
   meta: Schema.optionalKey(Schema.Record(Schema.String, MetaScalar)),
   preset: Schema.optionalKey(Schema.String),
 });
@@ -73,7 +73,7 @@ const decodeInput = Schema.decodeUnknownResult(FrontmatterInput, {
   onExcessProperty: "error",
 });
 const decodeMap = Schema.decodeUnknownResult(Schema.Record(Schema.String, Schema.Unknown));
-const decodeRequired = Schema.decodeUnknownResult(RequiredFrontmatterInput);
+const decodeEnvelope = Schema.decodeUnknownResult(EnvelopeInput);
 const decodeFrontmatter = Schema.decodeUnknownSync(FrontmatterSchema, {
   onExcessProperty: "error",
 });
@@ -115,7 +115,7 @@ export function parseFrontmatter(raw: string, file: string): FrontmatterResult {
       file,
       line: 1,
       message: "The walkthrough file has no frontmatter.",
-      hint: "Start the file with a `---` block containing walkthrough: 1, title, pr and commit.",
+      hint: "Start the file with a `---` block containing walkthrough: 1, title and commit, plus pr when it reviews a pull request.",
     });
     return { frontmatter: null, diagnostics };
   }
@@ -202,8 +202,8 @@ export function parseFrontmatter(raw: string, file: string): FrontmatterResult {
     }
   }
 
-  const required = decodeRequired(map);
-  if (Result.isFailure(required)) return { frontmatter: null, diagnostics };
+  const envelope = decodeEnvelope(map);
+  if (Result.isFailure(envelope)) return { frontmatter: null, diagnostics };
 
   const metaEntries: Array<[string, string]> = [];
   if (metaMap !== undefined && Result.isSuccess(metaMap)) {
@@ -217,7 +217,7 @@ export function parseFrontmatter(raw: string, file: string): FrontmatterResult {
   const presetFacet: PresetFacet = {};
   if (Predicate.isString(preset)) presetFacet.preset = preset;
   return {
-    frontmatter: decodeFrontmatter({ ...required.success, meta, ...presetFacet }),
+    frontmatter: decodeFrontmatter({ ...envelope.success, meta, ...presetFacet }),
     diagnostics,
   };
 }

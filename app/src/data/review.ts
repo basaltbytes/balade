@@ -1,7 +1,14 @@
 /* Review state, as pure functions over the payload and the stored marks.
    Nothing here touches the network, storage, or the DOM. */
 
-import type { FileEntry, Payload, ReviewMark, ReviewState, Section } from "../contract";
+import type {
+  FileEntry,
+  Payload,
+  QaGeneration,
+  ReviewMark,
+  ReviewState,
+  Section,
+} from "../contract";
 
 export interface Progress {
   done: number;
@@ -24,11 +31,16 @@ export interface Reconciled {
 /** File marks are section-scoped: the same path in two browsers stays independent. */
 export const fileKey = (sectionId: string, path: string): string => `${sectionId}//${path}`;
 
+/** The generation review marks and clarifications are bound to: the stamp, and the pull request when there is one. */
+export const generationOf = (payload: Payload): QaGeneration =>
+  payload.pr === undefined
+    ? { stamp: payload.commit }
+    : { pr: payload.pr.number, stamp: payload.commit };
+
 export const emptyState = (payload: Payload): ReviewState => ({
   version: 1,
   walkthrough: payload.sourcePath,
-  pr: payload.pr.number,
-  stamp: payload.commit,
+  ...generationOf(payload),
   sections: {},
   files: {},
 });

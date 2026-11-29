@@ -28,7 +28,8 @@ export function WalkthroughRoute({
   const [section, setSection] = useState(readSectionHash);
   const strings = useStrings();
   useEffect(() => {
-    document.title = `${payload.title} · #${payload.pr.number}`;
+    document.title =
+      payload.pr === undefined ? payload.title : `${payload.title} · #${payload.pr.number}`;
     document.documentElement.lang = payload.lang;
     const onHash = (): void => setSection(readSectionHash());
     window.addEventListener("hashchange", onHash);

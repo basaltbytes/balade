@@ -18,6 +18,7 @@ import type {
   FileStatus,
   NavNode,
   Payload,
+  PullRequest,
   RangeEcho,
   Section,
 } from "../contract/types.js";
@@ -37,7 +38,7 @@ type SectionFacets = {
   related?: readonly string[];
 };
 type NavFacets = { icon?: string };
-type PayloadFacets = { preset?: string };
+type PayloadFacets = { preset?: string; pr?: PullRequest };
 
 export interface CompileInput {
   doc: ValidDocument;
@@ -265,57 +266,73 @@ export function compileDocument(input: CompileInput): CompileResult {
 
   const nav = walk(doc.ast.children);
 
-  if (
-    closingSection === undefined ||
-    !closingSection.children.some(
-      (node) =>
-        node.type === "tag" && node.tag === "files" && Object.keys(node.attributes).length === 0,
-    )
-  ) {
-    diagnostics.push({
-      code: "closing-files-missing",
-      level: "error",
-      file: sourcePath,
-      line: closingSection === undefined ? 1 : lineOf(closingSection),
-      message: "The last section must contain a bare `{% files /%}` block.",
-      hint: "End the walkthrough with an unfiltered full-PR diff block that has no attributes.",
-    });
-  }
+  /* The opening overview and the closing full diff are review structure: they
+     frame a pull request. A document walkthrough orders its sections freely
+     and has no diff for a `files` block to list. */
+  if (Option.isSome(ctx.pr)) {
+    if (
+      closingSection === undefined ||
+      !closingSection.children.some(
+        (node) =>
+          node.type === "tag" && node.tag === "files" && Object.keys(node.attributes).length === 0,
+      )
+    ) {
+      diagnostics.push({
+        code: "closing-files-missing",
+        level: "error",
+        file: sourcePath,
+        line: closingSection === undefined ? 1 : lineOf(closingSection),
+        message: "The last section must contain a bare `{% files /%}` block.",
+        hint: "End the walkthrough with an unfiltered full-PR diff block that has no attributes.",
+      });
+    }
 
-  if (
-    openingSection !== undefined &&
-    String(openingSection.attributes["id"] ?? "") !== "overview"
-  ) {
-    diagnostics.push({
-      code: "overview-section-missing",
-      level: "error",
-      file: sourcePath,
-      line: lineOf(openingSection),
-      message: 'The first section must be the overview, with `id="overview"`.',
-      hint: "The first section introduces the change to the reviewer.",
-    });
-  }
+    if (
+      openingSection !== undefined &&
+      String(openingSection.attributes["id"] ?? "") !== "overview"
+    ) {
+      diagnostics.push({
+        code: "overview-section-missing",
+        level: "error",
+        file: sourcePath,
+        line: lineOf(openingSection),
+        message: 'The first section must be the overview, with `id="overview"`.',
+        hint: "The first section introduces the change to the reviewer.",
+      });
+    }
 
-  const firstNav = nav[0];
-  if (
-    openingSection !== undefined &&
-    String(openingSection.attributes["id"] ?? "") === "overview" &&
-    !(
-      firstNav !== undefined &&
-      firstNav.kind === "group" &&
-      firstNav.children.length === 1 &&
-      firstNav.children[0]?.kind !== "group" &&
-      firstNav.children[0]?.ref === "overview"
-    )
-  ) {
-    diagnostics.push({
-      code: "overview-group-shared",
-      level: "error",
-      file: sourcePath,
-      line: lineOf(openingSection),
-      message: "The walkthrough must start with a group containing only the overview section.",
-      hint: "Wrap the overview in its own group; the thematic groups come after it.",
-    });
+    const firstNav = nav[0];
+    if (
+      openingSection !== undefined &&
+      String(openingSection.attributes["id"] ?? "") === "overview" &&
+      !(
+        firstNav !== undefined &&
+        firstNav.kind === "group" &&
+        firstNav.children.length === 1 &&
+        firstNav.children[0]?.kind !== "group" &&
+        firstNav.children[0]?.ref === "overview"
+      )
+    ) {
+      diagnostics.push({
+        code: "overview-group-shared",
+        level: "error",
+        file: sourcePath,
+        line: lineOf(openingSection),
+        message: "The walkthrough must start with a group containing only the overview section.",
+        hint: "Wrap the overview in its own group; the thematic groups come after it.",
+      });
+    }
+  } else {
+    for (const node of filesTags(doc.ast.children)) {
+      diagnostics.push({
+        code: "files-without-pull",
+        level: "error",
+        file: sourcePath,
+        line: lineOf(node),
+        message: "A `files` block lists a pull request's diff, and this walkthrough names none.",
+        hint: "Remove the block, or add `pr: <number>` to the frontmatter when the walkthrough reviews a pull request.",
+      });
+    }
   }
 
   for (const pending of relatedRefs) {
@@ -360,6 +377,7 @@ export function compileDocument(input: CompileInput): CompileResult {
   const lang = input.lang ?? langOfMeta(frontmatter.meta["lang"]);
   const payloadFacets: PayloadFacets = {};
   if (doc.preset !== undefined) payloadFacets.preset = doc.preset.name;
+  if (Option.isSome(ctx.pr)) payloadFacets.pr = ctx.pr.value;
   const payload: Payload = {
     format: PAYLOAD_FORMAT,
     walkthrough: 1,
@@ -368,7 +386,6 @@ export function compileDocument(input: CompileInput): CompileResult {
     headDistance: ctx.headDistance,
     lang,
     meta: frontmatter.meta,
-    pr: ctx.pr,
     files: [...files.values()],
     nav,
     sections,
@@ -378,6 +395,12 @@ export function compileDocument(input: CompileInput): CompileResult {
   };
 
   return { payload, diagnostics, ranges };
+}
+
+function filesTags(nodes: readonly Node[]): Node[] {
+  return nodes.flatMap((node) =>
+    node.type === "tag" && node.tag === "files" ? [node] : filesTags(node.children),
+  );
 }
 
 function optionalString(node: Node, name: string): string | undefined {

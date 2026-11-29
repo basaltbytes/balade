@@ -61,7 +61,7 @@ export function Code({ block }: { block: CodeBlock }) {
               {strings.lineRange(block.from, block.to)}
             </span>
           </button>
-          <CodeDiffLink prUrl={pr.url} file={block.file} line={block.from} />
+          {pr !== undefined && <CodeDiffLink prUrl={pr.url} file={block.file} line={block.from} />}
         </div>
         <div className="flex items-center gap-1 text-[11px] shrink-0">
           {VIEWS.map((candidate) => (

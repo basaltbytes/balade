@@ -35,7 +35,8 @@ function makePayloadCache(source: ServerRepoPort): PayloadCachePort {
   const keyOf = Effect.fn("payloadCache.keyOf")(function* (sourcePath: string) {
     const pin = yield* source.pin(sourcePath);
     const head = yield* source.head;
-    return [sourcePath, Option.getOrElse(pin, () => ""), head].join("\0");
+    const commit = Option.match(pin, { onNone: () => "", onSome: (stamp) => stamp.commit });
+    return [sourcePath, commit, head].join("\0");
   });
 
   return {

@@ -316,6 +316,24 @@ describe("the walkthrough route", () => {
     expect(html).toContain('aria-label="View this file&#x27;s diff on GitHub"');
   });
 
+  it("renders a payload without a pull request as a document, with no review chrome", () => {
+    const { pr, ...rest } = pr96;
+    const pinned = pr96.sections.flatMap((section) => section.blocks).find((b) => b.b === "code");
+    if (pinned === undefined) throw new Error("the fixture has no code block");
+    const document = render({
+      ...rest,
+      files: [],
+      sections: [{ id: "plan", title: "Plan", hash: "sha256:plan", blocks: [pinned] }],
+    });
+
+    expect(document).toContain("Add live planning pool items");
+    expect(document).toContain(pr96.commit.slice(0, 10));
+    expect(document).toContain(pinned.file);
+    expect(document).not.toContain(`#${pr.number}`);
+    expect(document).not.toContain("wants to merge");
+    expect(document).not.toContain("View this file&#x27;s diff on GitHub");
+  });
+
   it("surfaces the unresolved reference as an error card", () => {
     expect(html).toContain("range-unresolvable");
   });

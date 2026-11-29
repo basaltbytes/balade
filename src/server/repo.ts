@@ -31,12 +31,20 @@ import type { Lang } from "../contract/types.js";
 /** What one index row needs, read straight from the file and from git. */
 export interface IndexRow {
   title: string;
-  pr: number;
+  /** `None` for a document walkthrough. */
+  pr: Option.Option<number>;
   meta: Record<string, string>;
   /** ISO date of the last commit that touched the file. */
   updatedAt: string;
   /** `section` tags the file declares — the progress denominator of the row. */
   sections: number;
+}
+
+/** What a walkthrough is anchored to: its commit, and its pull request when it reviews one. */
+export interface Stamp {
+  commit: string;
+  /** `None` for a document walkthrough, which no later commit makes stale. */
+  pull: Option.Option<number>;
 }
 
 export interface ServerRepoPort {
@@ -48,7 +56,7 @@ export interface ServerRepoPort {
   /** Walkthrough text from the same working tree or fetched commit as `load`. */
   readonly source: (sourcePath: string) => Effect.Effect<string, ServerRepoError>;
   /** The stamp the file carries now, or `None` when its frontmatter is unreadable. */
-  readonly pin: (sourcePath: string) => Effect.Effect<Option.Option<string>, ServerRepoError>;
+  readonly pin: (sourcePath: string) => Effect.Effect<Option.Option<Stamp>, ServerRepoError>;
   /** Commits between a stamp and HEAD, or `None` when the stamp is not in this clone. */
   readonly distance: (pin: string) => Effect.Effect<Option.Option<number>, ServerRepoError>;
   /** Index-row facts, or `None` when the file no longer carries a valid envelope. */
@@ -137,7 +145,14 @@ const makeServerRepo = Effect.fn("makeServerRepo")(function* (
     source: Effect.fn("ServerRepo.source")(readSource),
 
     pin: Effect.fn("ServerRepo.pin")((sourcePath) =>
-      envelope(sourcePath).pipe(Effect.map(Option.map((found) => found.frontmatter.commit))),
+      envelope(sourcePath).pipe(
+        Effect.map(
+          Option.map(({ frontmatter }): Stamp => ({
+            commit: frontmatter.commit,
+            pull: Option.fromUndefinedOr(frontmatter.pr),
+          })),
+        ),
+      ),
     ),
 
     distance: Effect.fn("ServerRepo.distance")((pin) =>
@@ -170,7 +185,7 @@ const makeServerRepo = Effect.fn("makeServerRepo")(function* (
         )).trim();
         return Option.some({
           title: value.frontmatter.title,
-          pr: value.frontmatter.pr,
+          pr: Option.fromUndefinedOr(value.frontmatter.pr),
           meta: value.frontmatter.meta,
           updatedAt,
           sections: countSections(value.source),

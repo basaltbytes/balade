@@ -6,16 +6,16 @@ import type { QaState } from "../contract";
 import { fetchLayer, type BrowserFetch, type FetchLike } from "./browser";
 import { askQa, fetchQa, fetchQaAgentStatus } from "./qa";
 
+const generation = { pr: 42, stamp: "0123456789abcdef" };
 const state: QaState = {
   version: 1,
   walkthrough: "walkthroughs/one.md",
-  pr: 42,
-  stamp: "0123456789abcdef",
+  ...generation,
   threads: [],
 };
 const question = {
   kind: "new" as const,
-  generation: { pr: state.pr, stamp: state.stamp },
+  generation,
   anchor: { sectionId: "overview", excerpt: "selected passage" },
   question: "Why?",
 };

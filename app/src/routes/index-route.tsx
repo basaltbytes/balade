@@ -44,9 +44,13 @@ function Row({ entry, locale }: { entry: IndexEntry; locale: string }) {
       className="block border-b border-border-soft last:border-b-0 px-4 py-3 hover:bg-accent"
     >
       <div className="flex items-center flex-wrap gap-2">
-        <Octicon name="git-pull-request" size={15} className="text-open shrink-0" />
+        {entry.pr === undefined ? (
+          <Octicon name="book" size={15} className="text-muted-foreground shrink-0" />
+        ) : (
+          <Octicon name="git-pull-request" size={15} className="text-open shrink-0" />
+        )}
         <span className="font-semibold text-[14.5px] text-foreground">{entry.title}</span>
-        <span className="text-muted-foreground">#{entry.pr}</span>
+        {entry.pr !== undefined && <span className="text-muted-foreground">#{entry.pr}</span>}
         <span className="ml-auto text-[12px] text-muted-foreground">
           {strings.index.updated(updated)}
         </span>

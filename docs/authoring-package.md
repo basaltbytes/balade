@@ -25,7 +25,7 @@ to answer an anchored question in a separate Markdoc file and repair it with
 `clarificationContext`; payload-only hosts import `@balade/core`. These paths
 share the live clarifier's validator and untrusted-data context framing.
 
-The current package version is `1.34.0`. Its major version matches the
+The current package version is `1.35.0`. Its major version matches the
 walkthrough schema it authors.
 
 ## Contract
@@ -93,7 +93,7 @@ pr: 14
 commit: 9f3c2ad
 meta:
   lang: en
-  balade-authoring: 1.34.0
+  balade-authoring: 1.35.0
 ```
 
 The model cannot replace that version. `balade check` parses the written file
@@ -285,21 +285,26 @@ The paid config runs the same five repositories through the live Pi layer and
 uses the same structural checks. Inspect its prose against the rubric. This
 suite is excluded from the normal Vitest config and from `pnpm test`.
 
-## The generated skill
+## The generated skills
 
-`balade skills install` renders the package into a `SKILL.md` and writes it to
-`.agents/skills/balade-authoring/` at the repository root — the shared
+`balade skills install` renders the package into two `SKILL.md` files and
+writes them under `.agents/skills/` at the repository root — the shared
 convention Codex, opencode, Cursor, recent Claude Code, and other agents read.
-When `.claude/` already exists it also writes
-`.claude/skills/balade-authoring/`; a repository that never uses Claude Code
-never grows the folder. The file is generated output, never a source: it
-always overwrites, and re-running the command after upgrading balade is the
+`balade-authoring/` teaches the pull-request walkthrough. `balade-spec/`
+teaches an agent to write the current spec or planning session down as a
+walkthrough with no `pr` key: its prose is `src/authoring/spec-skill.md`, and
+it carries the tag catalog without the entries that read a pull request's diff
+(the file-section, `files` and `i18n`).
+When `.claude/` already exists the command also writes both under
+`.claude/skills/`; a repository that never uses Claude Code
+never grows the folder. The files are generated output, never a source: they
+always overwrite, and re-running the command after upgrading balade is the
 refresh story. `--out <dir>` renders into one custom
 directory instead; the build ships the same rendering at `dist/skill/`, so a
 path-based installer such as `npx skills add ./node_modules/balade/dist/skill`
 can place it for agents with other layouts.
 
-The skill's frontmatter stamps `balade-authoring: <version>`. `balade check`
+Each skill's frontmatter stamps `balade-authoring: <version>`. `balade check`
 scans both conventional directories for that stamp and prints one stderr hint
 when it differs from the CLI's own version — re-run the install for a stale
 skill, upgrade balade for a newer one. A current or absent skill stays silent,

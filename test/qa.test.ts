@@ -342,7 +342,7 @@ describe("the clarification workflow", () => {
         if (path === undefined) return yield* Effect.die("fixture path missing");
         const payload = yield* prepared.session.api.walkthrough(path);
         if ("kind" in payload) return yield* Effect.die("fixture unexpectedly returned an index");
-        const generation = { pr: payload.pr.number, stamp: payload.commit };
+        const generation = { pr: payload.pr?.number, stamp: payload.commit };
 
         const pending = yield* prepared.session.api.askQa(
           path,
@@ -355,7 +355,7 @@ describe("the clarification workflow", () => {
         );
         expect(pending.threads).toMatchObject([{ status: "pending" }]);
         const answered = yield* awaitThread(prepared.session.api, path, "answered");
-        expect(answered.pr).toBe(payload.pr.number);
+        expect(answered.pr).toBe(payload.pr?.number);
         expect(answered.stamp).toBe(payload.commit);
         expect(answered.threads[0]?.turns[0]?.answer).toMatchObject([
           { b: "md", nodes: expect.any(Array) },
@@ -415,7 +415,7 @@ describe("the clarification workflow", () => {
         expect(yield* prepared.session.api.readQa(path)).toEqual({
           version: 1,
           walkthrough: path,
-          pr: payload.pr.number,
+          pr: payload.pr?.number,
           stamp: payload.commit,
           threads: [],
         });
@@ -495,7 +495,7 @@ const awaitThread = Effect.fn("test.awaitQaThread")(function* (
 const qaGeneration = Effect.fn("test.qaGeneration")(function* (api: Api, path: string) {
   const payload = yield* api.walkthrough(path);
   if ("kind" in payload) return yield* Effect.die("fixture unexpectedly returned an index");
-  return { pr: payload.pr.number, stamp: payload.commit };
+  return { pr: payload.pr?.number, stamp: payload.commit };
 });
 
 const awaitTurns = Effect.fn("test.awaitQaTurns")(function* (

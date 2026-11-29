@@ -13,6 +13,7 @@ import type {
   Inline,
   NavNode,
   Payload,
+  PullRequest,
   Section,
 } from "../contract";
 
@@ -1530,7 +1531,7 @@ const sections: Section[] = [
   },
 ];
 
-export const pr96: Payload = {
+export const pr96: Payload & { pr: PullRequest } = {
   format: 1,
   walkthrough: 1,
   title: "Add live planning pool items",

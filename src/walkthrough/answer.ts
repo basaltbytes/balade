@@ -106,7 +106,7 @@ const checkRepositoryAnswer = Effect.fn("checkRepositoryAnswer")(function* (
         .resolve({
           cwd: repository,
           file,
-          pr: frontmatter.pr,
+          pr: Option.fromUndefinedOr(frontmatter.pr),
           commit: frontmatter.commit,
           references,
           resolution: { _tag: "PullRange", ...range },

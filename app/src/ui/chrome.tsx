@@ -1,7 +1,7 @@
-/* Page chrome: the PR header, the staleness banner, the soft-open error cards,
+/* Page chrome: the PR or document header, the staleness banner, the soft-open error cards,
    the hash-reset banner and the review-complete state. */
 
-import type { ErrorCard, Payload } from "../contract";
+import type { ErrorCard, Payload, PullRequest } from "../contract";
 import { Banner, Chip } from "./bits";
 import { Octicon } from "./octicon";
 import { useReview } from "./review-context";
@@ -11,58 +11,74 @@ const STATE_TONE = {
   open: "bg-open text-primary-foreground border-open",
   merged: "bg-done/20 text-done border-done/40",
   closed: "bg-destructive/15 text-destructive border-destructive/40",
-} satisfies Record<Payload["pr"]["state"], string>;
+} satisfies Record<PullRequest["state"], string>;
 
 const STATE_ICON = {
   open: "git-pull-request",
   merged: "git-merge",
   closed: "x",
-} satisfies Record<Payload["pr"]["state"], string>;
+} satisfies Record<PullRequest["state"], string>;
 
+/** A walkthrough without a pull request shows its title and stamp only: there is no state, author or diff to report. */
 export function Header({ payload }: { payload: Payload }) {
   const strings = useStrings();
   const { pr } = payload;
   return (
     <header className="mb-10">
       <div className="flex items-center flex-wrap gap-2 mb-2">
-        <Octicon
-          name={STATE_ICON[pr.state]}
-          size={18}
-          className={pr.state === "open" ? "text-open" : "text-done"}
-        />
+        {pr === undefined ? (
+          <Octicon name="book" size={18} className="text-muted-foreground" />
+        ) : (
+          <Octicon
+            name={STATE_ICON[pr.state]}
+            size={18}
+            className={pr.state === "open" ? "text-open" : "text-done"}
+          />
+        )}
         <h1 className="text-page font-semibold tracking-[-0.025em]">
-          {payload.title}{" "}
-          <a
-            href={pr.url}
-            target="_blank"
-            rel="noreferrer"
-            className="text-muted-foreground font-normal hover:text-primary"
-          >
-            #{pr.number}
-          </a>
+          {payload.title}
+          {pr !== undefined && (
+            <>
+              {" "}
+              <a
+                href={pr.url}
+                target="_blank"
+                rel="noreferrer"
+                className="text-muted-foreground font-normal hover:text-primary"
+              >
+                #{pr.number}
+              </a>
+            </>
+          )}
         </h1>
       </div>
-      <div className="flex items-center flex-wrap gap-2 text-[13px] text-muted-foreground">
-        <span
-          className={`inline-flex items-center gap-1 rounded-full border px-3 py-[3px] text-[12px] font-medium ${STATE_TONE[pr.state]}`}
-        >
-          <Octicon name={STATE_ICON[pr.state]} size={13} />
-          {strings.prState[pr.state]}
-        </span>
-        <span>
-          <b className="text-secondary-foreground">{pr.author}</b>{" "}
-          {strings.wantsToMerge(pr.commits, pr.base, pr.head)}
-        </span>
-      </div>
+      {pr !== undefined && (
+        <div className="flex items-center flex-wrap gap-2 text-[13px] text-muted-foreground">
+          <span
+            className={`inline-flex items-center gap-1 rounded-full border px-3 py-[3px] text-[12px] font-medium ${STATE_TONE[pr.state]}`}
+          >
+            <Octicon name={STATE_ICON[pr.state]} size={13} />
+            {strings.prState[pr.state]}
+          </span>
+          <span>
+            <b className="text-secondary-foreground">{pr.author}</b>{" "}
+            {strings.wantsToMerge(pr.commits, pr.base, pr.head)}
+          </span>
+        </div>
+      )}
       <div className="flex items-center flex-wrap gap-x-4 gap-y-2 mt-3 text-[12.5px] text-muted-foreground">
-        <span className="inline-flex items-center gap-1.5">
-          <Octicon name="file-diff" size={14} />
-          {strings.filesChanged(pr.stats.files)}
-        </span>
-        <span className="font-mono">
-          <span className="text-added">+{pr.stats.additions}</span>{" "}
-          <span className="text-removed">−{pr.stats.deletions}</span>
-        </span>
+        {pr !== undefined && (
+          <>
+            <span className="inline-flex items-center gap-1.5">
+              <Octicon name="file-diff" size={14} />
+              {strings.filesChanged(pr.stats.files)}
+            </span>
+            <span className="font-mono">
+              <span className="text-added">+{pr.stats.additions}</span>{" "}
+              <span className="text-removed">−{pr.stats.deletions}</span>
+            </span>
+          </>
+        )}
         <span className="inline-flex items-center gap-1.5">
           <Octicon name="git-commit" size={14} />
           {strings.pinnedAt}{" "}
