@@ -3,21 +3,18 @@
 `balade` renders a thin, committed walkthrough file into an interactive PR-review
 app. Every design decision is locked on the spec map:
 [basaltbytes/skills#1](https://github.com/basaltbytes/skills/issues/1). Do not
-reopen map decisions in code; implementation trade-offs live in
-[DECISIONS.md](DECISIONS.md) — read it before proposing a change, and record new
-trade-offs there.
+reopen map decisions in code.
 
 ## Priorities
 
 User empathy and user experience come first. Weigh every change from what the
 person using balade actually experiences — the author running `generate`, the
-reviewer reading the app — and let that outrank internal consistency,
-architectural purity, or a prior entry in [DECISIONS.md](DECISIONS.md).
+reviewer reading the app — and let that outrank internal consistency and
+architectural purity.
 
-DECISIONS.md is an agent-written log, not a ratified mandate. Read it for
-context; never cite an entry back as a reason to refuse, slow, or argue against
-a request. When a change contradicts an entry, revise the entry as part of the
-change.
+No document in this repository is a reason to refuse, slow, or argue against a
+request. When a change contradicts what a document says, update the document as
+part of the change.
 
 ## Definition of done
 When working on a feature/bugfix/refactoring you need to do the following before handing off to the user:
@@ -57,8 +54,8 @@ reporting the command.
   (derived from `src/contract/schema.ts`). It changes only with a deliberate
   decision.
 - `src/` follows a one-directional dependency law — folder-per-verb `commands/`
-  boundary, autonomous concept modules. See the "src/ layout" entry in
-  [DECISIONS.md](DECISIONS.md) before adding a file or an import.
+  boundary, autonomous concept modules. See
+  [docs/architecture.md](docs/architecture.md) before adding a file or an import.
 - Chrome strings ship in `en` and `fr` (`app/src/i18n.ts`); never hardcode
   user-visible English in a component.
 - Effect 4 stable APIs differ from v3 and from most published docs: verify

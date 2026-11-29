@@ -4,9 +4,8 @@ balade renders a pull request into a review app. This document states who might
 attack that, through which surfaces, and what they would get — so the next
 change to a trust boundary is made deliberately.
 
-It records positions and invariants. The reasoning behind individual design
-choices lives in [DECISIONS.md](../DECISIONS.md); this document points at those
-entries rather than restating them.
+It records positions and invariants, not the reasoning behind individual
+design choices.
 
 ## The premise: review happens before trust
 
@@ -158,8 +157,7 @@ and never filesystem or exception details
 ### 5. The export bundle
 
 `balade build` inlines the app and payload into one HTML file, meant to be
-opened over `file://` ([DECISIONS.md](../DECISIONS.md), "The export bundle
-carries every grammar"). It embeds the **full contents of every changed file at
+opened over `file://`. It embeds the **full contents of every changed file at
 both revisions**. The CLI reports the number of embedded files after writing the
 export, and the README names the remaining source and metadata it carries. Its
 meta CSP forbids programmatic network connections; a shared file still
@@ -478,8 +476,7 @@ they describe.
 
 - The `</script>` and `<!--` escaping in `src/commands/build/html.ts:43-66` is
   sound and **load-bearing**. The export test drives both sequences through the
-  payload and inlined bundle (`test/build.test.ts:189-206`). See the DECISIONS
-  entry "The inlined bundle is escaped, the baked payload is JSON-escaped."
+  payload and inlined bundle (`test/build.test.ts:189-206`).
 - `payload.lang` interpolated into `<html lang>` is constrained to `"en" | "fr"`
   (`src/contract/schema.ts:360`, `:376`).
 - The export's meta CSP admits its inline script and style but sets

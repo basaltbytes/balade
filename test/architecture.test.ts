@@ -1,5 +1,5 @@
 /**
- * The dependency law of src/ (DECISIONS.md, "The src/ layout"): one-directional
+ * The dependency law of src/ (docs/architecture.md): one-directional
  * imports over autonomous concept modules, verbs only at the commands/
  * boundary. This walks the real import graph so a violating edge fails here
  * before it becomes load-bearing.

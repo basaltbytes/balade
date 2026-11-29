@@ -505,6 +505,6 @@ same shape.
 - **Don't** let prose exceed 72ch or compress below 15px, and don't cap the
   evidence beside it to match.
 - **Don't** remove a control on the compact viewport. Relocate it.
-- **Don't** add motion without `prefers-reduced-motion` handling. PRODUCT.md
-  commits to WCAG 2.2 AA and the app has none today — including for the five
-  animations already shipping.
+- **Don't** add motion without `prefers-reduced-motion` handling. The app
+  targets WCAG 2.2 AA and has none today — including for the five animations
+  already shipping.
