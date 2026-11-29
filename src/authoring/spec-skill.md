@@ -10,7 +10,7 @@ description: Write a spec down as a balade walkthrough — a committed Markdoc f
 
 This skill takes the current conversation and your understanding of the codebase and writes the spec as a balade walkthrough. Do not interview the user: synthesize what you already know.
 
-The spec may already exist as an issue or a file. That text is then the source. Read all of it first: `gh issue view <number> --comments` for an issue, the whole file for a document. Keep its decisions, numbers and open questions as written: you restructure the source, you do not reinterpret it. Record where it came from under `meta.source` as a quoted string, for example `source: "issue #412"`; the header shows it. The walkthrough is a snapshot, so a later edit of the source does not change it.
+The spec may already exist as an issue or a file. That text is then the source. Read all of it first: for an issue, `gh issue view <number>` for the body and `gh issue view <number> --comments` for the discussion; for a document, the whole file. Keep its decisions, numbers and open questions as written: you restructure the source, you do not reinterpret it. Record where it came from under `meta.source` as a quoted string, for example `source: "issue #412"`; the header shows it. The walkthrough is a snapshot, so a later edit of the source does not change it.
 
 Balade renders the file as an interactive document. The reader moves through the sections from a sidebar, reads diagrams and structured blocks where prose would be long, marks each section reviewed, and selects a passage to ask a question about it.
 
@@ -37,7 +37,7 @@ A spec names no pull request, so the frontmatter has no `pr` key. `commit` is th
 
 ## The sections
 
-Every part of the spec is a `section` with a unique kebab-case `id`, a `title` and an `icon`. A `group` gathers the sections that share a subject under one sidebar label. The example below is from a fictional spec; your labels and titles come from your session.
+Every part of the spec is a `section` with a unique kebab-case `id`, a `title` and an `icon`. A `group` gathers the sections that share a subject under one sidebar label. Pick the icon that states the section's subject; an unknown name renders a neutral dot. The names, by subject — {{icon-vocabulary}}. The example below is from a fictional spec; your labels and titles come from your session.
 
 {% group label="Upload retries" %}
 {% section id="problem" title="Uploads fail on a weak network" icon="alert" %}
@@ -78,7 +78,7 @@ Read the numbered source first, keep the range focused, and copy `expect` exactl
 
 Three constructs read the diff of a pull request and have no meaning in a spec: the `files` block, the `i18n` block, and the `file` attribute on a section. Do not use them.
 
-Markdoc attributes use double quotes; escape every embedded double quote with a backslash. Top level fences render as read-only text, mermaid renders as a diagram, nested fences are dropped. Hyperlinks render as their text only.
+Markdoc attributes use double quotes; escape every embedded double quote with a backslash. A fence written directly in a section renders as read-only text, and a `mermaid` fence renders as a diagram. A fence inside a list, a blockquote or another block is dropped. Hyperlinks render as their text only.
 
 ## Tag catalog
 

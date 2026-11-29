@@ -93,7 +93,7 @@ export const AUTHORING_ICON_NAMES: readonly string[] = AUTHORING_ICON_GROUPS.fla
 );
 
 /** The vocabulary as one prompt fragment: one subject per line. */
-const iconVocabulary = AUTHORING_ICON_GROUPS.map(
+export const iconVocabulary = AUTHORING_ICON_GROUPS.map(
   ({ subject, names }) => `${subject}: ${names.join(", ")}`,
 ).join("; ");
 
