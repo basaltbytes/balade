@@ -60,7 +60,7 @@ team's to maintain and make its own
 ([pinned upstream README](https://github.com/dmmulroy/anti-slop/blob/446268e5d15baa968eaec669ff65358d36ae6259/README.md#manual-local-installation)).
 Balade recorded the same ownership model: weakening, deleting, or updating a
 rule is a local edit rather than a dependency-version negotiation
-([current decision](../../DECISIONS.md#local-oxlint-rules-are-vendored-not-depended-on)).
+(the local rules are vendored, not depended on).
 That ownership makes an upstream-branded physical boundary optional, not a
 constraint of either project.
 

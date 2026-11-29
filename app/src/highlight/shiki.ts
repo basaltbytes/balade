@@ -1,6 +1,6 @@
 /* One shiki instance for the whole app, `github-dark-default` everywhere.
-   Fine-grained over a curated grammar map (the trade-off is in DECISIONS.md);
-   adding a language is one line in `LANGS` below. */
+   Fine-grained over a curated grammar map: the served bundle carries only the
+   listed grammars, and adding a language is one line in `LANGS` below. */
 
 import githubDarkDefault from "@shikijs/themes/github-dark-default";
 import { Context, Effect, Layer, Result, Schema } from "effect";

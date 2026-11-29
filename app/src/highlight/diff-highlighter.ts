@@ -39,7 +39,7 @@ export const createDiffHighlighter = (
 
   /* SAFETY: the literal implements the DiffFileHighlighter plugin surface;
      the cast bridges the structurally identical `hast` Root copies that shiki
-     and @git-diff-view/react each declare (see DECISIONS.md). */
+     and @git-diff-view/react each declare. */
   return {
     name: "shiki",
     type: "style",
@@ -65,7 +65,7 @@ export const createDiffHighlighter = (
       }
       /* SAFETY: shiki and @git-diff-view/react carry structurally identical
          `hast` Root declarations; the cast bridges the two copies, no
-         unchecked runtime value passes through (see DECISIONS.md). */
+         unchecked runtime value passes through. */
       return rendered.success as DiffAST;
     },
     processAST: (ast: DiffAST) => processAST(ast),
