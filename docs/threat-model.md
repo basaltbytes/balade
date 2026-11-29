@@ -259,7 +259,9 @@ they describe.
   1. Resource-bearing source never reaches Mermaid. HTML tags, encoded entities,
      CSS escapes or block comments, image metadata and CSS resource functions show the localized
      source view. This happens **before layout**, where Mermaid otherwise creates
-     `Image` objects to measure remote image nodes. The label sanitizer also
+     `Image` objects to measure remote image nodes. The one exception is the
+     three state-diagram tokens `<<choice>>`, `<<fork>>` and `<<join>>`: each is
+     blanked before the tag test, so the text around them is still examined. The label sanitizer also
      forbids image, style, frame, media and embedded-object tags.
      HTML labels are off. They default to **on** even at `strict` —
      `config.htmlLabels ?? config.flowchart?.htmlLabels ?? true` (`:6887-6892`)
