@@ -8,7 +8,7 @@
  * shared guidance in this module's siblings stay the single authority.
  */
 
-import { documentTagCatalogText } from "./catalog.js";
+import { documentTagCatalogText, iconVocabulary } from "./catalog.js";
 import { sharedGuidance } from "./guidance.js";
 import {
   AUTHORING_META_KEY,
@@ -56,6 +56,7 @@ export function specSkillMd(): string {
     "meta-key": AUTHORING_META_KEY,
     "package-version": AUTHORING_PACKAGE_VERSION,
     "schema-version": String(AUTHORING_WALKTHROUGH_SCHEMA_VERSION),
+    "icon-vocabulary": iconVocabulary,
     "tag-catalog": documentTagCatalogText,
   });
 }
