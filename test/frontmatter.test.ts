@@ -83,7 +83,7 @@ describe("frontmatter schema diagnostics", () => {
 
   it("maps required-field schema issues to the established messages and lines", () => {
     const result = parseFrontmatter(
-      ["walkthrough: 2", "title: 7", 'pr: "7"', "commit: nope"].join("\n"),
+      ["walkthrough: 2", "title: 7", 'pr: "7"', "commit: nope", "submodules: [backend]"].join("\n"),
       "w.md",
     );
 
@@ -93,6 +93,7 @@ describe("frontmatter schema diagnostics", () => {
       { line: 3, message: "`title` must be a string." },
       { line: 4, message: "`pr` must be the pull-request number." },
       { line: 5, message: "`commit` must be the stamped commit SHA." },
+      { line: 6, message: "`submodules` must map each submodule path to a commit SHA." },
     ]);
     expect(result.diagnostics.every((diagnostic) => diagnostic.hint !== undefined)).toBe(true);
   });

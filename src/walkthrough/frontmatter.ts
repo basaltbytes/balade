@@ -1,7 +1,7 @@
 /**
  * Frontmatter envelope: required `walkthrough`, `title`, `commit`; optional
- * `pr` (absent for a document walkthrough), `meta` map and `preset`; every
- * other top-level key is an error.
+ * `pr` (absent for a document walkthrough), `submodules` map, `meta` map and
+ * `preset`; every other top-level key is an error.
  */
 
 import { Predicate, Result, Schema, SchemaIssue } from "effect";
@@ -14,7 +14,7 @@ export type { Frontmatter } from "../contract/types.js";
 const SCHEMA_VERSION = 1;
 
 const REQUIRED = ["walkthrough", "title", "commit"] as const;
-const OPTIONAL = ["pr", "meta", "preset"] as const;
+const OPTIONAL = ["pr", "submodules", "meta", "preset"] as const;
 const KNOWN: readonly string[] = [...REQUIRED, ...OPTIONAL];
 
 type RequiredKey = (typeof REQUIRED)[number];
@@ -55,12 +55,13 @@ const INVALID_FIELDS = [
 
 /** YAML scalars under `meta` become strings in the resolved contract. */
 const MetaScalar = Schema.Union([Schema.String, Schema.Finite, Schema.Boolean]);
-const { walkthrough, title, pr, commit } = FrontmatterSchema.fields;
+const { walkthrough, title, pr, commit, submodules } = FrontmatterSchema.fields;
 const EnvelopeInput = Schema.Struct({
   walkthrough,
   title,
   commit,
   pr,
+  submodules,
 });
 const FrontmatterInput = Schema.Struct({
   ...EnvelopeInput.fields,
@@ -178,6 +179,18 @@ export function parseFrontmatter(raw: string, file: string): FrontmatterResult {
     if (value !== undefined && invalid.has(pathKey(field.key))) {
       bad("frontmatter-invalid", field.key, field.message(String(value)), field.hint);
     }
+  }
+
+  if (
+    map["submodules"] !== undefined &&
+    [...invalid].some((key) => key === "submodules" || key.startsWith("submodules\u0000"))
+  ) {
+    bad(
+      "frontmatter-invalid",
+      "submodules",
+      "`submodules` must map each submodule path to a commit SHA.",
+      "Write `submodules:` then indented `<path>: <sha>` lines, with the output of `git -C <path> rev-parse HEAD`.",
+    );
   }
 
   const rawMeta = map["meta"];

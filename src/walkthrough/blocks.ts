@@ -22,7 +22,7 @@ import type {
 } from "../contract/types.js";
 import type { MacroApi, Preset } from "../preset/types.js";
 import { presetOfTag } from "../preset/registry.js";
-import type { BlockContext } from "../contract/context.js";
+import type { BlockContext, SubmoduleUnreadable } from "../contract/context.js";
 import { countEntries, isGettext, poLanguage } from "./gettext.js";
 import { matchesGlob } from "./glob.js";
 import { langOf } from "../contract/lang.js";
@@ -561,6 +561,22 @@ type CodeFacets = {
   expect?: NonNullable<CodeBlock["expect"]>;
 };
 
+/** What stops a file inside a submodule from being read here, and the command that fixes it. */
+function submoduleUnreadableText(
+  file: string,
+  { submodule, commit, reason }: SubmoduleUnreadable,
+): { message: string; hint: string } {
+  return reason === "not-initialized"
+    ? {
+        message: `\`${file}\` is inside the submodule \`${submodule}\`, which is not initialized in this clone.`,
+        hint: `Run \`git submodule update --init ${submodule}\`.`,
+      }
+    : {
+        message: `\`${file}\` is inside the submodule \`${submodule}\`, whose clone does not have the commit ${short(commit)}.`,
+        hint: `Fetch it with \`git -C ${submodule} fetch\`, or correct the commit under \`submodules\` in the frontmatter.`,
+      };
+}
+
 function codeBlock(node: Node, env: CompileEnv, sectionId: string): Block[] {
   const file = attrString(node, "file") ?? "";
   const from = Number(node.attributes["from"]);
@@ -570,6 +586,20 @@ function codeBlock(node: Node, env: CompileEnv, sectionId: string): Block[] {
   env.markReferenced(file);
 
   const blob = env.ctx.blob(file);
+  const unreadable = env.ctx.submoduleUnreadable.get(file);
+  if (Option.isNone(blob) && unreadable !== undefined) {
+    const { message, hint } = submoduleUnreadableText(file, unreadable);
+    env.report({
+      code: "submodule-unresolvable",
+      level: "error",
+      file: env.file,
+      line,
+      message,
+      hint,
+    });
+    env.card({ code: "submodule-unresolvable", message, reference, sectionId, line });
+    return [];
+  }
   if (Option.isNone(blob)) {
     env.report({
       code: "file-unresolvable",

@@ -587,6 +587,11 @@ export const Frontmatter = Schema.Struct({
   /** The pull request the walkthrough reviews; absent for a document walkthrough. */
   pr: Schema.optionalKey(Schema.Int),
   commit: Commit,
+  /**
+   * The commit to read each submodule at, by submodule path. A submodule left
+   * out is read at the commit the stamped tree records for it.
+   */
+  submodules: Schema.optionalKey(Schema.Record(Schema.String, Commit)),
   meta: StringMap,
   preset: Schema.optionalKey(Schema.String),
 });

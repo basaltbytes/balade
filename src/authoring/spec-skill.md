@@ -37,6 +37,15 @@ meta:
 
 A spec names no pull request, so the frontmatter has no `pr` key. `commit` is the output of `git rev-parse HEAD` when you write the file. Every pinned code range resolves at that commit, so the spec keeps showing the code as it was when the decisions were made, also after the plan is implemented.
 
+When you pin code inside a git submodule, also record the commit you read that submodule at:
+
+```yaml
+submodules:
+  backend: 4c1d2e7a90b35f6e8d1c2b3a4f5e6d7c8b9a0f1e
+```
+
+The key is the path of the submodule from the repository root, and the value is the full output of `git -C <path> rev-parse HEAD`. Without an entry, balade reads the submodule at the commit the repository records for it, which can be older than the code you read.
+
 ## The sections
 
 Every part of the spec is a `section` with a unique kebab-case `id`, a `title` and an `icon`. A `group` gathers the sections that share a subject under one sidebar label. Pick the icon that states the section's subject; an unknown name renders a neutral dot. The names, by subject — {{icon-vocabulary}}. The example below is from a fictional spec; your labels and titles come from your session.

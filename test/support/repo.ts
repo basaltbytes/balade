@@ -284,6 +284,67 @@ export function addSubmodule(origin: FixtureRepo): FixtureClone {
   };
 }
 
+export interface SubmoduleHost {
+  /** Root of the host repository. */
+  dir: string;
+  /** Host commit whose tree records the submodule at the fixture's pin. */
+  pin: string;
+  /** Path of the submodule from the host root. */
+  submodule: string;
+  write(path: string, content: string): void;
+  /** Commits a file inside the submodule's clone; the host's record of the submodule stays behind. */
+  commitInSubmodule(path: string, content: string): string;
+  /** A clone of the host in which the submodule was never initialized. */
+  cloneWithoutSubmodule(): FixtureClone;
+  /** The same clone, with a bare copy of the fixture sitting at the submodule's path. */
+  cloneWithBareRepositoryAtSubmodule(): FixtureClone;
+  cleanup(): void;
+}
+
+/** A host repository that embeds the fixture as the submodule `backend` and has committed it. */
+export function createSubmoduleHost(origin: FixtureRepo): SubmoduleHost {
+  const dir = mkdtempSync(join(tmpdir(), "balade-host-"));
+  const submodule = "backend";
+  const clones: string[] = [];
+  const fileProtocol = ["-c", "protocol.file.allow=always"];
+  const write = (path: string, content: string): void => {
+    const full = join(dir, path);
+    mkdirSync(dirname(full), { recursive: true });
+    writeFileSync(full, content, "utf8");
+  };
+  const cloneWithoutSubmodule = (): FixtureClone => {
+    const clone = mkdtempSync(join(tmpdir(), "balade-host-clone-"));
+    clones.push(clone);
+    run(clone, [...fileProtocol, "clone", dir, "."]);
+    return { dir: clone, cleanup: () => removeRepo(clone) };
+  };
+  run(dir, ["init", "-b", "main"]);
+  run(dir, [...fileProtocol, "submodule", "add", origin.dir, submodule]);
+  run(dir, ["commit", "--no-gpg-sign", "-m", "chore: embed the backend"]);
+  return {
+    dir,
+    pin: run(dir, ["rev-parse", "HEAD"]).trim(),
+    submodule,
+    write,
+    commitInSubmodule: (path, content) => {
+      write(join(submodule, path), content);
+      run(join(dir, submodule), ["add", "-A"]);
+      run(join(dir, submodule), ["commit", "--no-gpg-sign", "-m", `feat: change ${path}`]);
+      return run(join(dir, submodule), ["rev-parse", "HEAD"]).trim();
+    },
+    cloneWithoutSubmodule,
+    cloneWithBareRepositoryAtSubmodule: () => {
+      const clone = cloneWithoutSubmodule();
+      run(clone.dir, ["clone", "--bare", origin.dir, submodule]);
+      return clone;
+    },
+    cleanup: () => {
+      for (const clone of clones) removeRepo(clone);
+      removeRepo(dir);
+    },
+  };
+}
+
 /** Advertises a commit as `pull/<n>/head`, the ref GitHub publishes for every PR. */
 export function advertisePull(origin: FixtureRepo, pull: number, commit: string): void {
   run(origin.dir, ["update-ref", `refs/pull/${pull}/head`, commit]);

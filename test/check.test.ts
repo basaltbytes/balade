@@ -13,7 +13,12 @@ import { prepareSession } from "../src/server/session.js";
 import { contextResolverLive } from "../src/git/git.js";
 import { unavailableGhLayer } from "./support/command.js";
 import { provideLive } from "./support/effect.js";
-import { createFixtureRepo, type FixtureRepo } from "./support/repo.js";
+import {
+  createFixtureRepo,
+  createSubmoduleHost,
+  type FixtureRepo,
+  type SubmoduleHost,
+} from "./support/repo.js";
 
 function codes(diagnostics: readonly CheckDiagnostic[]): string[] {
   return diagnostics.map((diagnostic) => diagnostic.code);
@@ -544,6 +549,105 @@ commit: ${repo.pin}
         level: "error",
         line: 8,
         hint: expect.stringContaining("pr: <number>"),
+      });
+    }),
+  );
+});
+
+describe("code pinned inside a submodule", () => {
+  let backend: FixtureRepo;
+  let host: SubmoduleHost;
+
+  const spec = (frontmatter: string): string => `---
+walkthrough: 1
+title: Pool item plan
+commit: ${host.pin}
+${frontmatter}---
+
+{% section id="problem" title="Problem" %}
+{% code file="backend/models/planning_pool_item.py" from=1 to=1 /%}
+{% /section %}
+`;
+
+  beforeAll(() => {
+    backend = createFixtureRepo();
+    host = createSubmoduleHost(backend);
+  });
+
+  afterAll(() => {
+    host.cleanup();
+    backend.cleanup();
+  });
+
+  it.effect("reads the commit the stamped tree records, or the one the frontmatter declares", () =>
+    Effect.gen(function* () {
+      /* The submodule moves on; the host still records the earlier commit. */
+      const ahead = host.commitInSubmodule("models/planning_pool_item.py", "# rewritten\n");
+      host.write("specs/recorded.md", spec(""));
+      host.write("specs/declared.md", spec(`submodules:\n  backend: ${ahead}\n`));
+
+      const recorded = yield* provideLive(
+        checkOne({ cwd: host.dir, path: join(host.dir, "specs/recorded.md") }),
+      );
+      const declared = yield* provideLive(
+        checkOne({ cwd: host.dir, path: join(host.dir, "specs/declared.md") }),
+      );
+
+      expect(codes(recorded.diagnostics.filter(({ level }) => level === "error"))).toEqual([]);
+      expect(recorded.ranges[0]?.firstLine).toBe("from odoo import api, fields, models");
+      expect(codes(declared.diagnostics.filter(({ level }) => level === "error"))).toEqual([]);
+      expect(declared.ranges[0]?.firstLine).toBe("# rewritten");
+    }),
+  );
+
+  it.effect("names the submodule and the command when this clone cannot read it", () =>
+    Effect.gen(function* () {
+      host.write("specs/absent-commit.md", spec("submodules:\n  backend: abcdef1\n"));
+      const absentCommit = yield* provideLive(
+        checkOne({ cwd: host.dir, path: join(host.dir, "specs/absent-commit.md") }),
+      );
+      expect(find(absentCommit, "submodule-unresolvable")).toMatchObject({
+        level: "error",
+        message: expect.stringContaining("abcdef1"),
+        hint: expect.stringContaining("git -C backend fetch"),
+      });
+
+      const clone = host.cloneWithoutSubmodule();
+      writeFileSync(join(clone.dir, "plan.md"), spec(""));
+      const uninitialized = yield* provideLive(
+        checkOne({ cwd: clone.dir, path: join(clone.dir, "plan.md") }),
+      );
+      expect(find(uninitialized, "submodule-unresolvable")).toMatchObject({
+        level: "error",
+        message: expect.stringContaining("not initialized"),
+        hint: expect.stringContaining("git submodule update --init backend"),
+      });
+    }),
+  );
+
+  it.effect("does not read a bare repository that sits where the submodule should be", () =>
+    Effect.gen(function* () {
+      /* The bare copy holds the very commit the host records, so reading it
+         would succeed: the refusal is what this asserts. */
+      const clone = host.cloneWithBareRepositoryAtSubmodule();
+      writeFileSync(join(clone.dir, "plan.md"), spec(""));
+      const report = yield* provideLive(
+        checkOne({ cwd: clone.dir, path: join(clone.dir, "plan.md") }),
+      );
+      expect(report.ranges).toEqual([]);
+      expect(find(report, "submodule-unresolvable").message).toContain("not initialized");
+    }),
+  );
+
+  it.effect("rejects a declared path that is not a submodule of the stamped tree", () =>
+    Effect.gen(function* () {
+      host.write("specs/typo.md", spec(`submodules:\n  bakend: ${backend.pin}\n`));
+      const report = yield* provideLive(
+        checkOne({ cwd: host.dir, path: join(host.dir, "specs/typo.md") }),
+      );
+      expect(find(report, "submodule-unknown")).toMatchObject({
+        level: "error",
+        message: expect.stringContaining("bakend"),
       });
     }),
   );

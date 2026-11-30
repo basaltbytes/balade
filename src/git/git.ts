@@ -5,7 +5,7 @@
  */
 
 import { Context, Effect, Layer, Match, Option, Result, Schema } from "effect";
-import { basename, win32 } from "node:path";
+import { basename, join, win32 } from "node:path";
 import {
   CommitUnresolvable,
   ContextResolver,
@@ -14,6 +14,7 @@ import {
   type PullResolution,
   type ResolveContext,
   type ResolveOptions,
+  type SubmoduleUnreadable,
 } from "../contract/context.js";
 import { sha256 } from "../contract/hash.js";
 import { PayloadInvalid } from "../contract/payload.js";
@@ -101,10 +102,13 @@ const resolveContext = Effect.fn("resolveContext")(function* (options: ResolveOp
   const root = yield* gitToplevel(options.cwd);
 
   const pin = yield* requireCommit(root, options.commit, options.file);
+  const undeclared = (yield* unknownSubmodules(root, pin, options.submodules)).map((path) =>
+    unknownSubmoduleDiagnostic(path, pin, options.file),
+  );
   if (Option.isNone(options.pr)) {
     /* A document walkthrough is a snapshot at its stamp. With no range there is
        no diff to hydrate and nothing for the stamp to fall behind. */
-    const blobs = yield* readPinnedBlobs(root, pin, new Map(), options.references);
+    const { blobs, unreadable } = yield* readPinnedSources(root, pin, new Map(), options);
     const ctx: ResolveContext = {
       repoRoot: root,
       pin,
@@ -116,8 +120,9 @@ const resolveContext = Effect.fn("resolveContext")(function* (options: ResolveOp
       files: [],
       changed: new Map(),
       blob: (path) => blobs.get(path) ?? Option.none(),
+      submoduleUnreadable: unreadable,
     };
-    return { ctx, diagnostics: [] };
+    return { ctx, diagnostics: undeclared };
   }
   const number = options.pr.value;
   let resolution = options.resolution;
@@ -179,7 +184,7 @@ const resolveContext = Effect.fn("resolveContext")(function* (options: ResolveOp
       );
     }
   }
-  const blobs = yield* readPinnedBlobs(root, pin, held, options.references);
+  const { blobs, unreadable } = yield* readPinnedSources(root, pin, held, options);
   const blob = (path: string): Option.Option<readonly string[]> => {
     return blobs.get(path) ?? Option.none();
   };
@@ -195,47 +200,185 @@ const resolveContext = Effect.fn("resolveContext")(function* (options: ResolveOp
     files: entries,
     changed,
     blob,
+    submoduleUnreadable: unreadable,
   };
-  return { ctx, diagnostics };
+  return { ctx, diagnostics: [...diagnostics, ...undeclared] };
 });
 
 type PinnedBlobs = Map<string, Option.Option<readonly string[]>>;
 
-/** Adds every referenced path `held` lacks, read at the pin; `None` marks a path the pin does not hold. */
-const readPinnedBlobs = Effect.fn("readPinnedBlobs")(function* (
+interface PinnedSources {
+  readonly blobs: PinnedBlobs;
+  readonly unreadable: Map<string, SubmoduleUnreadable>;
+}
+
+/**
+ * Adds every referenced path `held` lacks, read at the pin. A path the pin's
+ * own tree lacks is looked for in the submodule that contains it; `None` marks
+ * a path found in neither.
+ */
+const readPinnedSources = Effect.fn("readPinnedSources")(function* (
   root: string,
   pin: string,
   held: PinnedBlobs,
-  references: readonly string[],
+  options: Pick<ResolveOptions, "references" | "submodules">,
 ) {
   const blobs: PinnedBlobs = new Map(held);
-  const pending = [...new Set(references)].filter((path) => !blobs.has(path));
-  if (pending.length === 0) return blobs;
-  const present = new Set(
-    (yield* gitOut(
-      [
-        "ls-tree",
-        "-r",
-        "--name-only",
-        "-z",
-        pin,
-        "--",
-        ...pending.map((path) => `:(literal)${path}`),
-      ],
-      root,
-    ))
-      .split("\0")
-      .filter((path) => path !== ""),
-  );
+  const unreadable = new Map<string, SubmoduleUnreadable>();
+  const pending = [...new Set(options.references)].filter((path) => !blobs.has(path));
+  if (pending.length === 0) return { blobs, unreadable } satisfies PinnedSources;
+  const present = yield* heldPaths(root, pin, pending);
   for (const path of pending) {
-    blobs.set(
-      path,
-      present.has(path)
-        ? Option.some(sourceLines(yield* gitOut(["show", `${pin}:${path}`], root)))
-        : Option.none(),
-    );
+    if (present.has(path)) {
+      blobs.set(path, Option.some(sourceLines(yield* gitOut(["show", `${pin}:${path}`], root))));
+      continue;
+    }
+    const read = yield* readInSubmodule(root, pin, path, options.submodules);
+    blobs.set(path, read._tag === "Held" ? Option.some(read.lines) : Option.none());
+    if (read._tag === "Unreadable") unreadable.set(path, read.submodule);
   }
-  return blobs;
+  return { blobs, unreadable } satisfies PinnedSources;
+});
+
+/** The subset of `paths` that `commit`'s own tree holds as files. */
+const heldPaths = Effect.fn("heldPaths")(function* (
+  repository: string,
+  commit: string,
+  paths: readonly string[],
+) {
+  const out = yield* gitOut(
+    ["ls-tree", "-r", "--name-only", "-z", commit, "--", ...paths.map(literalPath)],
+    repository,
+  );
+  return new Set(out.split("\0").filter((path) => path !== ""));
+});
+
+const literalPath = (path: string): string => `:(literal)${path}`;
+
+type SubmoduleRead =
+  | { readonly _tag: "Held"; readonly lines: readonly string[] }
+  | { readonly _tag: "Absent" }
+  | { readonly _tag: "Unreadable"; readonly submodule: SubmoduleUnreadable };
+
+/**
+ * Reads a path the stamped tree does not hold as a file. A tree records a
+ * submodule as one entry naming a commit, never its files, so the file is read
+ * from the submodule's own clone: at the commit the walkthrough declares for
+ * it, else at the commit that entry names. The walk repeats for a submodule
+ * nested in another one.
+ */
+const readInSubmodule = Effect.fn("readInSubmodule")(function* (
+  root: string,
+  pin: string,
+  path: string,
+  declared: ResolveOptions["submodules"],
+) {
+  let repository = root;
+  let commit = pin;
+  let rest = path;
+  let outer = "";
+  while (rest.includes("/")) {
+    const link = yield* submoduleAbove(repository, commit, rest);
+    if (Option.isNone(link)) break;
+    const submodule = `${outer}${link.value.path}`;
+    /* Own keys only: a submodule may be named like an Object.prototype member. */
+    const wanted = Object.hasOwn(declared, submodule)
+      ? (declared[submodule] ?? link.value.commit)
+      : link.value.commit;
+    repository = join(repository, link.value.path);
+    /* An uninitialized submodule is an empty directory inside its parent, so
+       git answers from the parent there; only a submodule's own top level
+       reports an empty prefix. The working tree is untrusted: a branch can
+       put the files of a bare repository at this path, and git would adopt it,
+       configuration included. `safe.bareRepository=explicit` makes git refuse
+       it, which leaves a checkout with its own `.git` as the only answer. */
+    const prefix = yield* gitOut(
+      ["-c", "safe.bareRepository=explicit", "-C", repository, "rev-parse", "--show-prefix"],
+      root,
+    ).pipe(
+      Effect.map(Option.some),
+      Effect.catchTag("CommandFailed", () => Effect.succeed(Option.none<string>())),
+    );
+    if (Option.isNone(prefix) || prefix.value.trim() !== "") {
+      return {
+        _tag: "Unreadable",
+        submodule: { submodule, commit: wanted, reason: "not-initialized" },
+      } satisfies SubmoduleRead;
+    }
+    const resolved = yield* resolveCommit(repository, wanted);
+    if (Option.isNone(resolved)) {
+      return {
+        _tag: "Unreadable",
+        submodule: { submodule, commit: wanted, reason: "commit-missing" },
+      } satisfies SubmoduleRead;
+    }
+    commit = resolved.value;
+    rest = rest.slice(link.value.path.length + 1);
+    outer = `${submodule}/`;
+    if ((yield* heldPaths(repository, commit, [rest])).has(rest)) {
+      const source = yield* gitOut(["show", `${commit}:${rest}`], repository);
+      return { _tag: "Held", lines: sourceLines(source) } satisfies SubmoduleRead;
+    }
+  }
+  return { _tag: "Absent" } satisfies SubmoduleRead;
+});
+
+/** Every directory above `path`, outermost first. */
+function directoriesAbove(path: string): string[] {
+  const segments = path.split("/").slice(0, -1);
+  return segments.map((_, index) => segments.slice(0, index + 1).join("/"));
+}
+
+/** The submodule entries of `commit`'s tree among `paths`. */
+const submoduleEntries = Effect.fn("submoduleEntries")(function* (
+  repository: string,
+  commit: string,
+  paths: readonly string[],
+) {
+  if (paths.length === 0) return [];
+  const out = yield* gitOut(["ls-tree", "-z", commit, "--", ...paths.map(literalPath)], repository);
+  /* One entry reads `<mode> <type> <object>\t<path>`; mode 160000 is a submodule. */
+  return out.split("\0").flatMap((entry) => {
+    const match = /^160000 commit ([0-9a-f]+)\t(.+)$/s.exec(entry);
+    const [, object, path] = match ?? [];
+    return object === undefined || path === undefined ? [] : [{ path, commit: object }];
+  });
+});
+
+/** The submodule of `commit`'s tree that contains `path`, when there is one. */
+const submoduleAbove = Effect.fn("submoduleAbove")(function* (
+  repository: string,
+  commit: string,
+  path: string,
+) {
+  const [entry] = yield* submoduleEntries(repository, commit, directoriesAbove(path));
+  return Option.fromUndefinedOr(entry);
+});
+
+/**
+ * Declared submodule paths that name no submodule of the stamped tree. A path
+ * inside a submodule is accepted: it can only name a nested one, which the
+ * stamped tree does not describe.
+ */
+const unknownSubmodules = Effect.fn("unknownSubmodules")(function* (
+  root: string,
+  pin: string,
+  declared: ResolveOptions["submodules"],
+) {
+  const unknown: string[] = [];
+  for (const path of Object.keys(declared)) {
+    const entries = yield* submoduleEntries(root, pin, [...directoriesAbove(path), path]);
+    if (entries.length === 0) unknown.push(path);
+  }
+  return unknown;
+});
+
+const unknownSubmoduleDiagnostic = (path: string, pin: string, file: string): CheckDiagnostic => ({
+  code: "submodule-unknown",
+  level: "error",
+  file,
+  message: `\`submodules\` names \`${path}\`, which is not a submodule at the stamped commit ${pin.slice(0, 7)}.`,
+  hint: "Use the submodule's path from the repository root, as `git submodule status` prints it.",
 });
 
 interface MakeResolvedPullOptions {
