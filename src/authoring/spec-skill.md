@@ -19,7 +19,9 @@ Balade renders the file as an interactive document. The reader moves through the
 1. Explore the repository if you have not already, so the spec uses the project's vocabulary and describes the current code correctly.
 2. Write the spec to `.agents/walkthroughs/spec-<slug>.md`: the envelope, then the sections.
 3. Run `balade check <file>`. Every diagnostic names its line and carries a fix hint. Repair until check passes.
-4. Hand off with the run command: `balade open <file>` reads it live; `balade build <file>` writes one shareable HTML file.
+4. Open the spec for the user: run `balade open <file>`. The command starts a local server, opens the browser on the spec and keeps running, so start it as a background process and give the user the address it prints. Run `balade build <file>` only when the user asks for one shareable HTML file.
+
+Installing this skill does not install the command. When `balade` is not on the PATH, run every command above as `npx balade` instead.
 
 ## The envelope
 
