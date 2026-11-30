@@ -183,7 +183,7 @@ plus preparation, model-turn and check timing.
 Use `--no-open` for scripts and CI. Use `--verbose` to print model-visible text
 and allowlisted tool calls; provider-hidden reasoning remains hidden.
 
-Generated frontmatter records authoring package version `1.37.0`. See the
+Generated frontmatter records authoring package version `1.38.0`. See the
 [authoring package](docs/authoring-package.md) for the tag catalog, rubric and
 version policy.
 
@@ -204,7 +204,7 @@ pr: 96
 commit: 9f3c2ad
 meta:
   module: acme_loan
-  balade-authoring: 1.37.0
+  balade-authoring: 1.38.0
 ---
 ```
 
@@ -316,8 +316,9 @@ This writes two skills under `.agents/skills/`:
 - `balade-spec/SKILL.md` teaches an agent to write a spec down as a walkthrough
   with no pull request. The spec is the current spec or planning session, or
   one that already exists in an issue or a file. Ask the agent for a balade
-  spec at the end of the session, or name the issue or the file, then read the
-  result with `balade open`.
+  spec at the end of the session, or name the issue or the file. The agent
+  checks the file and opens it with `balade open`, through `npx balade` when
+  the command is not installed.
 
 If the repository has a `.claude/` directory, both skills are also written under
 `.claude/skills/`. Re-run the command after upgrading balade; if an installed
