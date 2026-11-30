@@ -1,5 +1,17 @@
 # @balade/viewer
 
+## 0.20.1
+
+### Patch Changes
+
+- f9afef3: A `{% code %}` block can pin a file inside a git submodule. Before, `check` reported the file as missing. The file is read from the submodule's clone at the commit the stamped tree records, or at the commit declared under the new `submodules` frontmatter key (`<path>: <sha>`). `check` reports `submodule-unresolvable` when the submodule is not initialized or its clone lacks the commit, and `submodule-unknown` when a declared path is not a submodule. The `balade-spec` skill teaches the key. Authoring package 1.39.0.
+- b2b274c: balade no longer resolves a walkthrough against a bare repository whose files sit in the working tree. A branch could commit such files into the walkthrough's directory, and git adopted that repository and its configuration in place of the real one. Every git call now runs with `safe.bareRepository=explicit`.
+- 19a6089: The `balade-spec` skill opens the finished spec with `balade open` instead of handing the command to the user, and runs balade through `npx balade` when the command is not installed. Authoring package 1.38.0.
+- Updated dependencies [f9afef3]
+- Updated dependencies [b2b274c]
+- Updated dependencies [19a6089]
+  - @balade/core@0.20.1
+
 ## 0.20.0
 
 ### Minor Changes
