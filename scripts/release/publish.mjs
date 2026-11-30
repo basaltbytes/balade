@@ -28,8 +28,9 @@ for (const member of packages) {
   published.push(member);
 }
 
-// The registry can take a moment to serve a fresh version.
-const deadline = Date.now() + 180_000;
+// The registry can take minutes to serve a fresh version: 0.20.0 and 0.20.1
+// both took longer than three, and `balade` took seven on 0.20.0.
+const deadline = Date.now() + 900_000;
 let missing = await unpublishedPackages(published, target);
 while (missing.length > 0 && Date.now() < deadline) {
   await sleep(5_000);
