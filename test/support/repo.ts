@@ -22,6 +22,11 @@ export interface FixtureRepo {
   commitEmpty(message: string): void;
   /** Writes a fixture walkthrough with `__COMMIT__` replaced, and commits it. */
   addWalkthrough(name: string, fixture: string, directory?: string): string;
+  /**
+   * Fills `directory` with the files of a bare copy of this repository whose
+   * configured work tree is that directory, the way a branch could commit them.
+   */
+  embedBareRepository(directory: string): void;
   cleanup(): void;
 }
 
@@ -247,6 +252,12 @@ export function createFixtureRepo(): FixtureRepo {
       run(dir, ["commit", "--allow-empty", "--no-gpg-sign", "-m", message]);
     },
     addWalkthrough,
+    embedBareRepository: (directory) => {
+      const embedded = join(dir, directory);
+      run(dir, ["clone", "--bare", dir, embedded]);
+      run(embedded, ["config", "core.bare", "false"]);
+      run(embedded, ["config", "core.worktree", embedded]);
+    },
     cleanup: () => removeRepo(dir),
   };
 }

@@ -554,6 +554,38 @@ commit: ${repo.pin}
   );
 });
 
+describe("a walkthrough in a directory that holds a bare repository", () => {
+  it.effect("is not resolved against that repository", () =>
+    Effect.gen(function* () {
+      const repo = createFixtureRepo();
+      yield* Effect.addFinalizer(() => Effect.sync(repo.cleanup));
+      /* The embedded copy holds the stamped commit and the pinned file, so
+         resolving against it would pass: the refusal is what this asserts. */
+      repo.embedBareRepository("embedded");
+      repo.write(
+        "embedded/plan.md",
+        `---
+walkthrough: 1
+title: Pool item plan
+commit: ${repo.pin}
+---
+
+{% section id="problem" title="Problem" %}
+{% code file="models/planning_pool_item.py" from=1 to=1 /%}
+{% /section %}
+`,
+      );
+      const report = yield* provideLive(
+        checkOne({ cwd: repo.dir, path: join(repo.dir, "embedded/plan.md") }),
+      );
+
+      expect(report.ok).toBe(false);
+      expect(report.ranges).toEqual([]);
+      expect(find(report, "git-unresolvable").level).toBe("error");
+    }).pipe(Effect.scoped),
+  );
+});
+
 describe("code pinned inside a submodule", () => {
   let backend: FixtureRepo;
   let host: SubmoduleHost;

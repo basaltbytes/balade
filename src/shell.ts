@@ -12,10 +12,24 @@ type ExecError = CommandFailed | NotARepository;
 /* Diffs of large PRs and whole-file blobs pass through stdout. */
 const MAX_BUFFER = 256 * 1024 * 1024;
 
+/* The working tree is untrusted. A branch can commit the files of a bare
+   repository into any directory, and git run from there adopts it, its
+   configuration included, in place of the repository around it. Every git call
+   therefore carries `safe.bareRepository=explicit`: git refuses a bare
+   repository it was not pointed at. A checkout, a linked worktree and a
+   submodule all have their own `.git` and are unaffected. The setting goes
+   after any configuration the caller's environment already passes this way. */
+const inheritedConfigCount = Number.parseInt(process.env["GIT_CONFIG_COUNT"] ?? "0", 10);
+const configIndex =
+  Number.isInteger(inheritedConfigCount) && inheritedConfigCount > 0 ? inheritedConfigCount : 0;
+
 const ENV = {
   ...process.env,
   GIT_PAGER: "cat",
   GIT_OPTIONAL_LOCKS: "0",
+  GIT_CONFIG_COUNT: String(configIndex + 1),
+  [`GIT_CONFIG_KEY_${configIndex}`]: "safe.bareRepository",
+  [`GIT_CONFIG_VALUE_${configIndex}`]: "explicit",
   /* Git's stderr is part of the adapter's failure classification below. */
   LC_ALL: "C",
 };

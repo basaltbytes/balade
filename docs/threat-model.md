@@ -486,6 +486,15 @@ they describe.
   styles and API calls only from its own origin. Neither policy admits frames,
   forms or a base URL.
 
+**Git**
+
+- Every git call carries `safe.bareRepository=explicit`, set once in the process
+  adapter (`src/shell.ts`). A branch can commit the files of a bare repository
+  into any directory; without the setting, git run from that directory adopts
+  it, its configuration included, in place of the repository around it.
+  `test/check.test.ts` covers a walkthrough inside such a directory and one
+  placed at a submodule's path.
+
 **CI**
 
 - No PR-controlled `${{ }}` interpolation, and no `pull_request_target`.
