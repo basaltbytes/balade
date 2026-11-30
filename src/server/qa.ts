@@ -597,6 +597,9 @@ function resolveOptions(
     cwd: root,
     pr: Option.map(Option.fromUndefinedOr(payload.pr), (pull) => pull.number),
     commit: payload.commit,
+    /* The payload does not carry the walkthrough's submodule commits, so an
+       answer reads a submodule at the commit the stamped tree records. */
+    submodules: {},
     file: path,
     references,
     ...resolution,

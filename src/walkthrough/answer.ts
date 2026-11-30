@@ -108,6 +108,7 @@ const checkRepositoryAnswer = Effect.fn("checkRepositoryAnswer")(function* (
           file,
           pr: Option.fromUndefinedOr(frontmatter.pr),
           commit: frontmatter.commit,
+          submodules: frontmatter.submodules ?? {},
           references,
           resolution: { _tag: "PullRange", ...range },
         })
@@ -146,6 +147,7 @@ const checkPayloadAnswer = Effect.fn("checkPayloadAnswer")(function* (
           const content = files.get(path)?.diff?.newContent;
           return content == null ? Option.none() : Option.some(sourceLines(content));
         },
+        submoduleUnreadable: new Map(),
       };
       return Effect.succeed(context);
     },

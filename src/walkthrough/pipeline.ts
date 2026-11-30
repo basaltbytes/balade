@@ -73,6 +73,7 @@ export const loadWalkthrough = Effect.fn("loadWalkthrough")(function* (options: 
       options.repository ?? (options.source === undefined ? path.dirname(absolute) : options.cwd),
     pr: Option.fromUndefinedOr(frontmatter.pr),
     commit: frontmatter.commit,
+    submodules: frontmatter.submodules ?? {},
     file: givenPath,
     references: referencedFiles(valid),
   };

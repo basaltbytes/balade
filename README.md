@@ -183,7 +183,7 @@ plus preparation, model-turn and check timing.
 Use `--no-open` for scripts and CI. Use `--verbose` to print model-visible text
 and allowlisted tool calls; provider-hidden reasoning remains hidden.
 
-Generated frontmatter records authoring package version `1.38.0`. See the
+Generated frontmatter records authoring package version `1.39.0`. See the
 [authoring package](docs/authoring-package.md) for the tag catalog, rubric and
 version policy.
 
@@ -204,7 +204,7 @@ pr: 96
 commit: 9f3c2ad
 meta:
   module: acme_loan
-  balade-authoring: 1.38.0
+  balade-authoring: 1.39.0
 ---
 ```
 
@@ -229,6 +229,19 @@ shows the title and the commit with no pull-request header. The `overview`
 opening and the closing `{% files /%}` block described below apply only to a
 walkthrough that names a pull request; a `files` block has no diff to list
 without one, so `check` rejects it.
+
+A walkthrough can pin code inside a git submodule. By default the file is read
+at the commit the stamped tree records for that submodule. When the submodule's
+clone is ahead of that record, declare the commit to read instead:
+
+```yaml
+submodules:
+  backend: 4c1d2e7a90b35f6e8d1c2b3a4f5e6d7c8b9a0f1e
+```
+
+The key is the submodule's path from the repository root. `check` reports a
+submodule that is not initialized in the clone, or whose clone lacks the commit,
+with the command that fixes it.
 
 The body uses Markdoc:
 

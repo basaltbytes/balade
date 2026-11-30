@@ -87,6 +87,7 @@ describe("blocks without a repository", () => {
     files: [],
     changed: new Map(),
     blob: () => Option.none(),
+    submoduleUnreadable: new Map(),
   };
 
   function compile(body: string, ctx: ResolveContext = stubContext) {

@@ -31,10 +31,24 @@ export interface ResolveContext {
   changed: ReadonlyMap<string, ReadonlySet<number>>;
   /** Source lines of a file at the pinned commit; `None` when it does not exist. */
   blob(path: string): Option.Option<readonly string[]>;
+  /** Referenced paths `blob` cannot answer because their submodule is not readable in this clone. */
+  submoduleUnreadable: ReadonlyMap<string, SubmoduleUnreadable>;
+}
+
+/** A referenced file that lives in a submodule this clone cannot read. */
+export interface SubmoduleUnreadable {
+  /** Path of the submodule from the repository root. */
+  readonly submodule: string;
+  /** The submodule commit the walkthrough reads. */
+  readonly commit: string;
+  readonly reason: "not-initialized" | "commit-missing";
 }
 
 /** Pinned evidence the block compiler and preset macros consume, independent of Git. */
-export type BlockContext = Pick<ResolveContext, "pin" | "files" | "changed" | "blob">;
+export type BlockContext = Pick<
+  ResolveContext,
+  "pin" | "files" | "changed" | "blob" | "submoduleUnreadable"
+>;
 
 /** How a pull request range is anchored when it is not derived from the checkout. */
 export type PullResolution =
@@ -89,6 +103,8 @@ export interface ResolveOptions {
   pr: Option.Option<number>;
   /** The stamped commit SHA from the frontmatter. */
   commit: string;
+  /** The frontmatter's submodule commits, by submodule path; an absent path reads the commit the stamped tree records. */
+  submodules: Readonly<Record<string, string>>;
   /** Repo-relative path of the walkthrough file, for diagnostics. */
   file: string;
   /** Stamped blobs the pure compiler may inspect. */
