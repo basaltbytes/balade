@@ -288,8 +288,14 @@ const readInSubmodule = Effect.fn("readInSubmodule")(function* (
     repository = join(repository, link.value.path);
     /* An uninitialized submodule is an empty directory inside its parent, so
        git answers from the parent there; only a submodule's own top level
-       reports an empty prefix. */
-    const prefix = yield* gitOut(["-C", repository, "rev-parse", "--show-prefix"], root).pipe(
+       reports an empty prefix. The working tree is untrusted: a branch can
+       put the files of a bare repository at this path, and git would adopt it,
+       configuration included. `safe.bareRepository=explicit` makes git refuse
+       it, which leaves a checkout with its own `.git` as the only answer. */
+    const prefix = yield* gitOut(
+      ["-c", "safe.bareRepository=explicit", "-C", repository, "rev-parse", "--show-prefix"],
+      root,
+    ).pipe(
       Effect.map(Option.some),
       Effect.catchTag("CommandFailed", () => Effect.succeed(Option.none<string>())),
     );

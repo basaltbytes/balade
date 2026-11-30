@@ -296,6 +296,8 @@ export interface SubmoduleHost {
   commitInSubmodule(path: string, content: string): string;
   /** A clone of the host in which the submodule was never initialized. */
   cloneWithoutSubmodule(): FixtureClone;
+  /** The same clone, with a bare copy of the fixture sitting at the submodule's path. */
+  cloneWithBareRepositoryAtSubmodule(): FixtureClone;
   cleanup(): void;
 }
 
@@ -309,6 +311,12 @@ export function createSubmoduleHost(origin: FixtureRepo): SubmoduleHost {
     const full = join(dir, path);
     mkdirSync(dirname(full), { recursive: true });
     writeFileSync(full, content, "utf8");
+  };
+  const cloneWithoutSubmodule = (): FixtureClone => {
+    const clone = mkdtempSync(join(tmpdir(), "balade-host-clone-"));
+    clones.push(clone);
+    run(clone, [...fileProtocol, "clone", dir, "."]);
+    return { dir: clone, cleanup: () => removeRepo(clone) };
   };
   run(dir, ["init", "-b", "main"]);
   run(dir, [...fileProtocol, "submodule", "add", origin.dir, submodule]);
@@ -324,11 +332,11 @@ export function createSubmoduleHost(origin: FixtureRepo): SubmoduleHost {
       run(join(dir, submodule), ["commit", "--no-gpg-sign", "-m", `feat: change ${path}`]);
       return run(join(dir, submodule), ["rev-parse", "HEAD"]).trim();
     },
-    cloneWithoutSubmodule: () => {
-      const clone = mkdtempSync(join(tmpdir(), "balade-host-clone-"));
-      clones.push(clone);
-      run(clone, [...fileProtocol, "clone", dir, "."]);
-      return { dir: clone, cleanup: () => removeRepo(clone) };
+    cloneWithoutSubmodule,
+    cloneWithBareRepositoryAtSubmodule: () => {
+      const clone = cloneWithoutSubmodule();
+      run(clone.dir, ["clone", "--bare", origin.dir, submodule]);
+      return clone;
     },
     cleanup: () => {
       for (const clone of clones) removeRepo(clone);

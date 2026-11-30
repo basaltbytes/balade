@@ -625,6 +625,20 @@ ${frontmatter}---
     }),
   );
 
+  it.effect("does not read a bare repository that sits where the submodule should be", () =>
+    Effect.gen(function* () {
+      /* The bare copy holds the very commit the host records, so reading it
+         would succeed: the refusal is what this asserts. */
+      const clone = host.cloneWithBareRepositoryAtSubmodule();
+      writeFileSync(join(clone.dir, "plan.md"), spec(""));
+      const report = yield* provideLive(
+        checkOne({ cwd: clone.dir, path: join(clone.dir, "plan.md") }),
+      );
+      expect(report.ranges).toEqual([]);
+      expect(find(report, "submodule-unresolvable").message).toContain("not initialized");
+    }),
+  );
+
   it.effect("rejects a declared path that is not a submodule of the stamped tree", () =>
     Effect.gen(function* () {
       host.write("specs/typo.md", spec(`submodules:\n  bakend: ${backend.pin}\n`));
