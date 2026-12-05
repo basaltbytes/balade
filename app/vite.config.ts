@@ -44,7 +44,7 @@ export default defineConfig(({ mode }) => {
          stops at that directory, so the compiled CLI survives an app rebuild. */
       outDir: single ? "../dist/export" : "../dist/app",
       emptyOutDir: true,
-      /* The single-file export includes Mermaid and every supported Shiki grammar. */
+      /* The single-file export includes Pele and every supported Shiki grammar. */
       chunkSizeWarningLimit: single ? 5000 : 1700,
       ...singleFileFacets,
     },

@@ -10,13 +10,14 @@ import {
 } from "react";
 import { useRenderEffect } from "../ui/render-runtime";
 import {
+  DEFAULT_DIAGRAM_FONT,
   lazyMermaidRenderer,
   logMermaidFailure,
   type MermaidRenderer,
   renderDiagram,
 } from "./mermaid";
 
-/** The renderer a test replaces; production reads the lazy mermaid import. */
+/** The renderer a test replaces; production reads the lazy pele import. */
 export const MermaidRendererContext = createContext<MermaidRenderer>(lazyMermaidRenderer);
 
 export type Diagram =
@@ -28,12 +29,14 @@ const PENDING: Diagram = { state: "pending" };
 const UNAVAILABLE: Diagram = { state: "unavailable" };
 
 /**
- * Mermaid needs a document, so a diagram is `pending` through server rendering
- * and until the browser draws it. An empty source never reaches mermaid.
+ * Pele loads from an effect hook, so a diagram is `pending` through server
+ * rendering and until the browser draws it. Labels are measured in the font the
+ * `frame` element resolves to, so the layout fits the host's type. An empty
+ * source never reaches the renderer.
  */
 export function useMermaidDiagram(
   source: string,
-  stage: RefObject<HTMLDivElement | null>,
+  frame: RefObject<HTMLDivElement | null>,
 ): Diagram {
   const runAppEffect = useRenderEffect();
   const instance = useId();
@@ -42,8 +45,8 @@ export function useMermaidDiagram(
   const [diagram, setDiagram] = useState<Diagram>(PENDING);
 
   useEffect(() => {
-    const container = stage.current;
-    if (source === "" || container === null) {
+    const element = frame.current;
+    if (source === "" || element === null) {
       setDiagram(UNAVAILABLE);
       return;
     }
@@ -54,14 +57,14 @@ export function useMermaidDiagram(
         renderer,
         `balade-mermaid-${instance.replace(/[^a-zA-Z0-9_-]/g, "")}-${draw.current}`,
         source,
-        container,
+        { fontFamily: getComputedStyle(element).fontFamily || DEFAULT_DIAGRAM_FONT.fontFamily },
       ).pipe(
         Effect.map((svg): Diagram => ({ state: "drawn", svg })),
         Effect.catch((error) => logMermaidFailure(error).pipe(Effect.as(UNAVAILABLE))),
       ),
       setDiagram,
     );
-  }, [instance, renderer, source, stage, runAppEffect]);
+  }, [instance, renderer, source, frame, runAppEffect]);
 
   return diagram;
 }

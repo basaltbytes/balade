@@ -18,9 +18,9 @@ export function ReviewPage({ payload }: { payload: unknown }) {
 }
 ```
 
-React 19, React DOM 19 and Effect 4 are peers. Shiki, Mermaid and Octicons are
+React 19, React DOM 19 and Effect 4 are peers. Shiki, Pele and Octicons are
 regular dependencies, so an application that already uses them shares one
-copy; syntax grammars and Mermaid load as separate chunks only when a
+copy; syntax grammars and Pele load as separate chunks only when a
 walkthrough needs them. The stylesheet is scoped under `.balade-viewer` and uses
 `--balade-*` tokens, so it does not change the host page.
 

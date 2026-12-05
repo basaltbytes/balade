@@ -203,17 +203,17 @@ The viewer works with this host CSP:
 script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:
 ```
 
-Serve your bundler's generated script and CSS assets from your origin. Mermaid
-and syntax grammars are dynamic imports, so your bundler emits them as separate
+Serve your bundler's generated script and CSS assets from your origin. Pele,
+which draws `mermaid` fences, and syntax grammars are dynamic imports, so your bundler emits them as separate
 chunks that load only when a walkthrough uses them. React, React DOM and Effect 4
-are peers. Shiki, its grammars and themes, Mermaid and Octicons are regular
+are peers. Shiki, its grammars and themes, Pele and Octicons are regular
 dependencies: when your application already uses compatible versions, the
 package manager installs one copy and your bundler shares it. The diff component
 is bundled with an empty fallback grammar registry, because its upstream
 highlighter would otherwise add every highlight.js grammar to your bundle.
 
 The viewer makes data requests only through the host. It neither chooses API
-paths nor reads browser storage. Mermaid diagrams that contain resource syntax,
-HTML, CSS escapes or block comments or encoded entities show their source as text, because those
-forms can trigger loads while Mermaid measures the diagram. Keep labels as plain
-text and diagrams self-contained.
+paths nor reads browser storage. A `mermaid` fence is drawn without
+links or images: a `click … href`, a link or an image node in the diagram source
+draws as its label only, so a diagram loads nothing. A diagram Pele cannot parse
+shows its source as text.

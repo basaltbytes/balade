@@ -258,7 +258,7 @@ What changed and why.
 `expect` must match part of the range's first line. A mismatch fails validation.
 A top-level fenced code block renders as read-only text — highlighted when the
 language is known, plain otherwise, so pseudo-code works. A fence tagged
-`mermaid` renders as a diagram. A fence nested in a blockquote or list does not
+`mermaid` renders as a diagram, drawn by [Pele](https://pele.run). A fence nested in a blockquote or list does not
 reach the app. The authoring package documents the other blocks and structural
 rules.
 
@@ -525,7 +525,7 @@ Supply a `WalkthroughHost` to persist review marks or answer clarification
 questions. `Walkthrough.Root`, `Header`, `Nav`, `Sections` and `Clarifications`
 let you arrange the review in your own layout. `Diff` renders a pull request's
 changed files in the same diff browser without a walkthrough. Each instance
-keeps its browser state and CSS scoped to the viewer. Shiki, Mermaid, Octicons,
+keeps its browser state and CSS scoped to the viewer. Shiki, Pele, Octicons,
 Effect and React are dependencies or peers rather than bundled copies, so your
 bundler shares them with the rest of the application. See
 [the integration guide](docs/viewer.md) for host adapters, navigation, theme
