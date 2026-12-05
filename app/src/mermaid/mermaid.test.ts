@@ -1,34 +1,18 @@
 // @vitest-environment jsdom
 
-/* Real mermaid over an adversarial diagram source. jsdom implements no SVG text
-   metrics, so the three measurement calls mermaid's layout makes are given
-   fixed answers here — the same kind of environment fill-in as the `webcrypto`
-   swap in `widgets/code-diff-link.test.tsx`, not a stand-in for mermaid. */
+/* Real pele over an adversarial diagram source. Pele lays a diagram out from
+   its own text measurements and returns a string, so nothing here stands in
+   for it. */
 
 import { describe, expect, it } from "vitest";
-import { lazyMermaidRenderer, sanitizeDiagramSvg } from "./mermaid";
+import { DEFAULT_DIAGRAM_FONT, lazyMermaidRenderer, sanitizeDiagramSvg } from "./mermaid";
 
-const box = { x: 0, y: 0, width: 40, height: 16, top: 0, left: 0, right: 40, bottom: 16 };
-
-Object.defineProperties(globalThis.SVGElement.prototype, {
-  getBBox: { configurable: true, value: () => box },
-  getComputedTextLength: { configurable: true, value: () => 40 },
-  getSubStringLength: { configurable: true, value: () => 40 },
-});
-
-async function render(id: string, source: string): Promise<string> {
-  const container = document.createElement("div");
-  document.body.append(container);
-  try {
-    return await lazyMermaidRenderer.render(id, source, container);
-  } finally {
-    container.remove();
-  }
-}
+const render = (id: string, source: string): Promise<string> =>
+  lazyMermaidRenderer.render(id, source, DEFAULT_DIAGRAM_FONT);
 
 const hasAnchor = (markup: string): boolean => /<a[\s>]/i.test(markup);
 
-describe("mermaid over an untrusted diagram source", () => {
+describe("pele over an untrusted diagram source", () => {
   it("keeps markers and accessible labels inside their own diagram namespace", () => {
     const markup =
       '<svg id="diagram" aria-labelledby="title" aria-describedby="host-secret"><title id="title">Review</title><defs><marker id="arrow" /></defs><path marker-end="url(#arrow)" fill="url(#host-secret)" /><use href="#host-secret" /></svg>';
@@ -55,51 +39,61 @@ describe("mermaid over an untrusted diagram source", () => {
         "graph TD",
         '  a["<script>globalThis.pwned = true;</script>"] --> b',
         '  click a href "https://evil.example/"',
+        "  click b call pwned()",
       ].join("\n"),
     );
 
-    /* Strict mode sanitizes the label, but it leaves the anchor standing: the
-       sink guard is what holds the "a walkthrough expresses no link" rule. */
-    expect(svg).not.toMatch(/<script/i);
-    expect(hasAnchor(svg)).toBe(true);
-
-    const clean = sanitizeDiagramSvg(svg, "test-scoped");
-    expect(hasAnchor(clean)).toBe(false);
-    expect(clean).not.toContain("evil.example");
-    expect(clean).not.toMatch(/<script/i);
+    for (const markup of [svg, sanitizeDiagramSvg(svg, "test-scoped")]) {
+      expect(hasAnchor(markup)).toBe(false);
+      expect(markup).not.toContain("evil.example");
+      expect(markup).not.toMatch(/<script/i);
+      expect(markup).not.toMatch(/\son[a-z]+=/i);
+    }
   });
 
-  it("refuses a directive that would downgrade the security level", async () => {
+  it("ignores a directive that asks for a loose security level or HTML labels", async () => {
     const svg = await render(
-      "test-directive-security",
+      "test-directive",
       [
-        '%%{init: {"securityLevel": "loose"}}%%',
+        '%%{init: {"securityLevel": "loose", "htmlLabels": true, "flowchart": {"htmlLabels": true}}}%%',
         "graph TD",
-        '  a["<script>globalThis.pwned = true;</script>"] --> b',
+        '  a["<script>globalThis.pwned = true;</script>label"] --> b',
         '  click a href "javascript:globalThis.pwned = true"',
       ].join("\n"),
     );
 
-    /* A loose level would keep the URL verbatim and skip the output sanitization
-       that removed the script — both of these would be in the markup. */
     expect(svg).not.toContain("javascript:");
     expect(svg).not.toMatch(/<script/i);
+    expect(svg).not.toMatch(/foreignObject/i);
+    expect(svg).toMatch(/<tspan[^>]*>[^<]*label<\/tspan>/);
   });
 
-  /* HTML labels are on by default even under `securityLevel: "strict"`, and a
-     directive can flip the switch, so the diagram source is where they would
-     come back if `secure` did not hold the key. */
-  it("refuses a directive that would put labels back into HTML", async () => {
-    const svg = await render(
-      "test-directive-labels",
-      [
-        '%%{init: {"htmlLabels": true, "flowchart": {"htmlLabels": true}}}%%',
-        "graph TD",
-        '  a["label"] --> b',
-      ].join("\n"),
-    );
+  /* Each of these either draws without the resource or fails to parse, which
+     the widget shows as the source; none may put a loadable URL in the markup. */
+  it.each([
+    'graph TD\n a@{ img: "https://evil.example/pixel" }',
+    'graph TD\n a@{ img: "/pixel", label: "L" }',
+    "graph TD\n a[\"<img src='https://evil.example/pixel'>\"]",
+    "graph TD\n a[bad]\n style a fill:url(https://evil.example/pixel)",
+    "graph TD\n a[bad]\n style a fill:u/*comment*/rl(/pixel)",
+    'stateDiagram-v2\n state a <<choice>>\n a --> b: <img src="/pixel">',
+    "sequenceDiagram\n Alice->>John: hi\n link Alice: Dash @ https://evil.example/d",
+  ])("draws no image, link or CSS resource for: %s", async (source) => {
+    const svg = await render("test-resource", source).catch(() => "");
 
-    expect(svg).not.toMatch(/foreignObject/i);
-    expect(svg).toMatch(/<tspan/i);
+    expect(svg).not.toMatch(/<image|<img|<a[\s>]|<foreignObject/i);
+    expect(svg).not.toMatch(/url\(|evil\.example|\/pixel/i);
+  });
+
+  it("draws line breaks, entities and state stereotypes as text", async () => {
+    const flow = await render("test-text", "graph TD\n a[Read<br/>twice &amp; again] --> b");
+    expect(flow).toMatch(/<tspan[^>]*>Read<\/tspan>/);
+    expect(flow).toContain("twice &amp; again");
+
+    const state = await render(
+      "test-state",
+      "stateDiagram-v2\n state verdict <<choice>>\n state split <<fork>>\n state merge <<join>>\n Review --> verdict",
+    );
+    expect(state).toContain("Review");
   });
 });

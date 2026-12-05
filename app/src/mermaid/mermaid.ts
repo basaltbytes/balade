@@ -1,89 +1,51 @@
-/* Mermaid turns a PR-authored diagram source into SVG markup the app injects,
-   which makes this module a trust boundary. The conditions that hold the sink
-   safe are recorded in docs/threat-model.md, "mermaid's SVG output"; this file
-   is where they are set. Mermaid itself is loaded lazily so the served app pays
-   for it only on a payload that carries a diagram. */
+/* A ```mermaid fence is PR-authored diagram source. Pele draws it as SVG markup
+   the app injects, which makes this module a trust boundary. The conditions that
+   hold the sink safe are recorded in docs/threat-model.md, "the diagram's SVG
+   output"; this file is where they are set. Pele is loaded lazily, and only the
+   diagram types a payload uses, so the served app pays for neither without a
+   diagram. */
 
 import { Effect, Schema } from "effect";
-import type { MermaidConfig } from "mermaid";
+import type { RenderOptions } from "pele/lazy";
 
 /**
- * Keys a `%%{init}%%` directive or a YAML frontmatter `config:` block inside the
- * diagram source may not overwrite. Mermaid's own defaults hold the first six;
- * `htmlLabels` and `themeCSS` are balade's additions — mermaid leaves both
- * writable from the diagram text, and the first one re-opens the HTML label
- * path this app keeps shut.
- */
-const SECURE_KEYS = [
-  "secure",
-  "securityLevel",
-  "startOnLoad",
-  "maxTextSize",
-  "suppressErrorRendering",
-  "maxEdges",
-  "htmlLabels",
-  "themeCSS",
-  "dompurifyConfig",
-  "fontFamily",
-  "altFontFamily",
-  "themeVariables",
-  "look",
-  "layout",
-];
-
-/**
- * The only configuration the app gives mermaid.
+ * The only options the app gives pele; the diagram source supplies none.
  *
- * `securityLevel: "strict"` makes mermaid sanitize its own output and refuse
- * `click … call` callbacks; `htmlLabels: false` keeps every label an SVG text
- * node instead of embedded HTML. The per-diagram switches are set alongside the
- * global one because a few shape renderers read `flowchart.htmlLabels` directly.
+ * `links: false` and `images: false` keep every `click … href`, link and image
+ * a diagram declares out of the markup, so a walkthrough still cannot express a
+ * link and no PR-derived URL is fetched. No `icons` or `math` resolver is
+ * given: pele does not filter what those return.
  */
-export const MERMAID_CONFIG = {
-  startOnLoad: false,
-  securityLevel: "strict",
-  htmlLabels: false,
-  flowchart: { htmlLabels: false },
-  class: { htmlLabels: false },
-  theme: "dark",
-  suppressErrorRendering: true,
-  dompurifyConfig: {
-    FORBID_TAGS: ["img", "image", "style", "iframe", "object", "embed", "video", "audio", "source"],
-  },
-  secure: SECURE_KEYS,
-} satisfies MermaidConfig;
+export const DIAGRAM_OPTIONS = {
+  links: false,
+  images: false,
+} satisfies RenderOptions;
 
 export class MermaidRenderFailed extends Schema.TaggedError<MermaidRenderFailed>()(
   "MermaidRenderFailed",
   { cause: Schema.Defect() },
 ) {}
 
-/** The seam: a fake renderer stands in for mermaid without touching the module graph. */
-export interface MermaidRenderer {
-  readonly render: (id: string, source: string, container: HTMLElement) => Promise<string>;
+/** The label font, measured before layout. */
+export interface DiagramFont {
+  readonly fontFamily: string;
 }
 
-let loading: Promise<MermaidRenderer> | null = null;
+/** Pele's own default, for a page that resolves no font. */
+export const DEFAULT_DIAGRAM_FONT: DiagramFont = { fontFamily: "sans-serif" };
 
-/* One import for the whole app: mermaid keeps its configuration in module state,
-   so a second instance would be a second configuration. */
-const loadMermaid = (): Promise<MermaidRenderer> =>
-  (loading ??= import("mermaid").then(({ default: mermaid }) => {
-    mermaid.initialize(MERMAID_CONFIG);
-    return {
-      render: async (id, source, container) => {
-        try {
-          return (await mermaid.render(id, source, container)).svg;
-        } finally {
-          container.replaceChildren();
-        }
-      },
-    };
-  }));
+/** The seam: a fake renderer stands in for pele without touching the module graph. */
+export interface MermaidRenderer {
+  readonly render: (id: string, source: string, font: DiagramFont) => Promise<string>;
+}
 
-/** The production renderer: mermaid arrives as its own chunk on first use. */
+/** The production renderer: pele arrives as its own chunk on first use. */
 export const lazyMermaidRenderer: MermaidRenderer = {
-  render: async (id, source, container) => (await loadMermaid()).render(id, source, container),
+  render: async (id, source, { fontFamily }) => {
+    const { renderAsync } = await import("pele/lazy");
+    const drawn = await renderAsync(source, { ...DIAGRAM_OPTIONS, idPrefix: id, fontFamily });
+    return drawn.svg;
+  },
 };
 
 /* `target` and `ping` carry no URL of their own but only make sense on a link. */
@@ -100,9 +62,9 @@ const URL_ATTRIBUTES = new Set([
 /**
  * The sink's own guard, applied to whatever the renderer returned.
  *
- * Mermaid already sanitizes its output under `securityLevel: "strict"`, but that
- * pass keeps anchors, so a `click … href` directive would put a PR-controlled
- * link on the page. Anchors are unwrapped — an SVG `<a>` positions nothing, so
+ * Pele escapes labels and, with links and images off, emits neither anchors nor
+ * images; this pass holds the same rules on the markup itself, whichever
+ * renderer produced it. Anchors are unwrapped — an SVG `<a>` positions nothing, so
  * its children draw the same either way — every off-document URL attribute and
  * event handler is dropped, and scripts go with them. `DOMParser` builds an
  * inert document: nothing in the markup runs or loads while it is inspected.
@@ -164,30 +126,11 @@ function localUrls(value: string, ids: ReadonlyMap<string, string>): string {
   });
 }
 
-/* A state diagram marks a choice, fork or join state with one of these three
-   tokens. They look like markup to the tag test below and carry none: each is
-   blanked to a space before the test, so anything written around or between
-   them is still examined. */
-const STATE_STEREOTYPE = /<<(?:choice|fork|join)>>/g;
-
 /** Injectable SVG for `source`, or a typed failure the caller turns into the source view. */
 export const renderDiagram = Effect.fn("Mermaid.renderDiagram")(
-  (renderer: MermaidRenderer, id: string, source: string, container: HTMLElement) =>
+  (renderer: MermaidRenderer, id: string, source: string, font: DiagramFont) =>
     Effect.tryPromise({
-      try: () => {
-        // Mermaid can fetch images while measuring, before returning its sanitized SVG.
-        // Resource syntax, HTML, CSS escapes/entities and CSS URLs are outside this text-only renderer.
-        if (source.length > 50_000)
-          return Promise.reject(new Error("Diagram exceeds the rendering limit"));
-        if (
-          /[\\]|\/\*|&(?:#|[a-z]+;)|<\s*[a-z!/]|!\[|\b(?:img|image)["']?\s*:|\bshape["']?\s*:\s*["']?image|(?:url|var|attr|image-set|paint)\s*\(|@(?:import|font-face)/i.test(
-            source.replace(STATE_STEREOTYPE, " "),
-          )
-        ) {
-          return Promise.reject(new Error("Diagram resource syntax is not supported"));
-        }
-        return renderer.render(id, source, container);
-      },
+      try: () => renderer.render(id, source, font),
       catch: (cause) => new MermaidRenderFailed({ cause }),
     }).pipe(Effect.map((svg) => sanitizeDiagramSvg(svg, id))),
 );

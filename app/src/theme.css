@@ -219,6 +219,25 @@ section[id] {
   max-width: 72ch;
 }
 
+/* ---- diagrams ---------------------------------------------------------- */
+/* Pele reads its colours and fonts from these variables at paint time, so a
+   diagram follows the theme tokens without being drawn again. */
+.pele {
+  --pele-bg: var(--color-background);
+  --pele-fg: var(--color-foreground);
+  --pele-muted: var(--color-muted-foreground);
+  --pele-line: var(--color-muted-foreground);
+  --pele-surface: var(--color-card);
+  --pele-surface-alt: var(--color-secondary);
+  --pele-border: var(--color-border);
+  --pele-accent: var(--color-primary);
+  --pele-error: var(--color-destructive);
+  --pele-critical: var(--color-destructive);
+  --pele-radius: var(--radius-md);
+  --pele-font: var(--font-sans);
+  --pele-font-mono: var(--font-mono);
+}
+
 /* ---- shiki code blocks ------------------------------------------------ */
 /* Line numbers are CSS counters over shiki `.line` spans; the block sets
    `--ln-start` so numbering matches the file, not the excerpt. */

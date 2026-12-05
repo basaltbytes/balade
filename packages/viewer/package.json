@@ -46,7 +46,7 @@
     "@primer/octicons-react": "^19.32.0",
     "@shikijs/langs": "^4.4.1",
     "@shikijs/themes": "^4.4.1",
-    "mermaid": "^11.16.1",
+    "pele": "^1.13.0",
     "shiki": "^4.4.1"
   },
   "peerDependencies": {

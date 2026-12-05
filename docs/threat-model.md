@@ -234,7 +234,7 @@ they describe.
   `app/src/widgets/fence.tsx:23`) are fed by shiki over payload text; grammars
   are a closed 31-entry allowlist falling back to `"text"`
   (`app/src/highlight/shiki.ts:32-94`). The mermaid sink
-  (`app/src/widgets/mermaid.tsx:28`) is fed by mermaid — see below.
+  (`app/src/widgets/mermaid.tsx`) is fed by pele — see below.
   `@git-diff-view/react` adds four more on the same attacker-controlled bytes.
 - **shiki's `codeToHtml` output is safe to inject.** Text nodes are escaped by
   `hast-util-to-html` via `stringifyEntities`, attribute values by
@@ -245,68 +245,49 @@ they describe.
   (`app/src/highlight/shiki.ts:186-200`), and its single transformer only adds
   static class names. `style` values come from the bundled theme, never from
   input.
-- **mermaid's SVG output is injected, and `securityLevel: "strict"` alone does
-  not make that safe.** Verified against `mermaid@11.16.1`; line numbers name
-  `dist/mermaid.js`, the readable build of the ESM entry the app imports. Under
-  `strict` mermaid sanitizes the whole SVG string it returns with its bundled
-  `dompurify@3.4.0` (`:6896`), adding only `foreignobject` and
-  `dominant-baseline` to the default profile (`:191371-191372`, `:191651`); it
-  sanitizes every label text the same way (`:22395-22420`); it refuses
-  `click … call` callbacks, which register at `loose` only (`:47676-47678`,
-  `:144525`, `:157266`); and it sends a `click … href` URL through
-  `@braintree/sanitize-url` (`:34481-34489`). **Four conditions hold this sink
-  safe** and must not be broken:
-  1. Resource-bearing source never reaches Mermaid. HTML tags, encoded entities,
-     CSS escapes or block comments, image metadata and CSS resource functions show the localized
-     source view. This happens **before layout**, where Mermaid otherwise creates
-     `Image` objects to measure remote image nodes. The one exception is the
-     three state-diagram tokens `<<choice>>`, `<<fork>>` and `<<join>>`: each is
-     blanked before the tag test, so the text around them is still examined. The label sanitizer also
-     forbids image, style, frame, media and embedded-object tags.
-     HTML labels are off. They default to **on** even at `strict` —
-     `config.htmlLabels ?? config.flowchart?.htmlLabels ?? true` (`:6887-6892`)
-     over a shipped default that sets neither (`:5815`) — so `MERMAID_CONFIG`
-     (`app/src/mermaid/mermaid.ts`) sets the root switch plus
-     `flowchart.htmlLabels` and `class.htmlLabels`, because some shape renderers
-     read the flowchart one directly (`:45302`, `:48318`). Labels stay SVG text.
-  2. The diagram source may not reconfigure mermaid. A `%%{init}%%` directive or
-     a YAML `config:` block inside the source reaches `addDirective`
-     (`:191373-191378`), which drops only the keys named in `siteConfig.secure`
-     (`:6818`). mermaid's own list holds six, and not `htmlLabels`
-     (`:6344-6351`), so `MERMAID_CONFIG` extends it with `htmlLabels`,
-     `themeCSS`, `dompurifyConfig`, font and theme variables, look and layout. `secure` is always first in that list, so a directive cannot
-     shorten it; `maxTextSize` (50,000 characters) and `maxEdges` (500) are on
-     it already, so a diagram cannot raise its own bounds (`:6336-6337`).
-  3. `bindFunctions` is never called. The renderer keeps only `svg` off the
-     render result, so nothing a diagram declares becomes a listener;
-     `attachFunctions` replays only what `setClickFun` registered, which stays
-     empty outside `loose` (`:191245-191251`).
-  4. Everything the renderer returns passes `sanitizeDiagramSvg` before it is
-     injected. **A link does survive strict mode**: `setLink` carries no
-     security gate (`:47722-47731`) and the node renderer wraps the shape in
-     `<svg:a xlink:href=…>` (`:50015-50022`, `:171899-171909`), which DOMPurify
-     keeps. The guard parses the markup into an inert `DOMParser` document,
-     unwraps every `<a>`, removes scripts, images, foreign objects, frames,
-     embedded objects, media and SVG animations, and drops every `on*` attribute
-     and every `href`/`xlink:href`/`src`/`target`/`ping`/`formaction` that is
-     not a reference to an ID inside that diagram. Every retained ID, marker,
-     icon and accessible-label reference is renamed with the instance prefix;
-     references into the host document are removed. The rule that a walkthrough cannot express a
-     link therefore holds at this sink too, and no PR-derived URL is fetched.
-     `app/src/mermaid/mermaid.test.ts` drives these three cases through real
-     mermaid.
-- A diagram's CSS cannot leave the diagram. Every rule mermaid emits, including
-  a `themeCSS` a directive might set, is compiled through `compileCSS(svgId, …)`,
-  which prefixes each selector with the `#<id>` the app generated and comments
-  out at-rules outside a fixed list (`:191451-191517`). Ids are app-generated
-  (`balade-mermaid-<instance>-<draw>`), never payload-derived.
-- Mermaid draws its temporary DOM into a child of the viewer, never into the
-  host document body. Cleanup clears that child after success or failure.
-  Mermaid needs a document, so it loads and draws only from an effect hook in
-  the browser: server rendering shows a placeholder and never imports the
-  library. A parse or render failure falls back to the diagram source as React
-  text with a localized note, which is not an HTML sink
-  (`app/src/mermaid/use-mermaid.ts`, `app/src/widgets/mermaid.tsx`).
+- **The diagram's SVG output is injected.** A ```mermaid fence is drawn by
+  `pele`, which parses Mermaid syntax with its own parsers and returns an SVG
+  string; it has no runtime dependency and no configuration held in module
+  state. Verified against `pele@1.13.0`. Pele escapes every label as SVG text,
+  never emits HTML labels or `<foreignObject>` without a `math` resolver,
+  ignores `click … call` callbacks, and bounds the source (50,000 characters),
+  the output (4,000,000 characters) and flowchart edges (5,000). **Three
+  conditions hold this sink safe** and must not be broken:
+  1. Links and images are off. `DIAGRAM_OPTIONS` (`app/src/mermaid/mermaid.ts`)
+     passes `links: false` and `images: false`, so a `click … href`, a sequence
+     `link` or an image node draws as its label only. The rule that a
+     walkthrough cannot express a link holds at this sink too, and no
+     PR-derived URL is fetched. A `style` or `classDef` value carrying `url(…)`
+     does not parse.
+  2. The diagram source supplies no options. Render options come only from
+     `DIAGRAM_OPTIONS`, an app-generated `idPrefix` and the label font read
+     from the page. A `%%{init}%%` directive or frontmatter `config:` block
+     reaches pele's diagram config, which carries no security switch: there is
+     no security level or HTML-label setting to turn. No `icons` or `math`
+     resolver is given, because pele does not filter what those return.
+  3. Everything the renderer returns passes `sanitizeDiagramSvg` before it is
+     injected, whichever renderer produced it. The guard parses the markup into
+     an inert `DOMParser` document, unwraps every `<a>`, removes scripts,
+     images, foreign objects, frames, embedded objects, media and SVG
+     animations, and drops every `on*` attribute and every
+     `href`/`xlink:href`/`src`/`target`/`ping`/`formaction` that is not a
+     reference to an ID inside that diagram. Every retained ID, marker and
+     accessible-label reference is renamed with the instance prefix; references
+     into the host document are removed, and a CSS `url(…)` that is not such a
+     reference becomes `none`.
+     `app/src/mermaid/mermaid.test.ts` drives hostile sources through real
+     pele and the guard.
+- A diagram's styling cannot leave the diagram. Pele styles a diagram with
+  inline attributes and custom properties on its own `<svg>`; ids are
+  app-generated (`balade-mermaid-<instance>-<draw>`), never payload-derived.
+  The viewer stylesheet sets the `--pele-*` variables from its own theme
+  tokens under the viewer scope.
+- Pele needs no document and draws into no DOM: it returns a string. It loads
+  and draws only from an effect hook in the browser, so server rendering shows
+  a placeholder and never imports the library. A parse or render failure falls
+  back to the diagram source as React text with a localized note, which is not
+  an HTML sink (`app/src/mermaid/use-mermaid.ts`,
+  `app/src/widgets/mermaid.tsx`).
 - No syntax grammar receives a line longer than 2,000 characters. Code excerpts
   use React's escaped plaintext rendering and show a localized note; diff views
   use Shiki's plaintext grammar. Diff highlighting remains off until the custom

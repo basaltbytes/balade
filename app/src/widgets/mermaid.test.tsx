@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 /* The widget's seam is the renderer in `MermaidRendererContext`: a fake stands
-   in for mermaid, which keeps the sink guard — the part that decides what
+   in for pele, which keeps the sink guard — the part that decides what
    reaches the page — under test without a browser. */
 
 import { act } from "react";
@@ -93,50 +93,11 @@ describe("the mermaid widget", () => {
     expect(drawn?.innerHTML).not.toContain("evil.example");
     expect(drawn?.innerHTML).not.toContain("onclick");
     expect(drawn?.innerHTML).not.toContain("target=");
-    /* The anchor's own content survives, and mermaid's internal references do. */
+    /* The anchor's own content survives, and the diagram's internal references do. */
     expect(drawn?.textContent).toContain("node");
     expect(drawn?.querySelector("use")?.getAttribute("xlink:href")).toBe(
       `#${drawn?.querySelector("symbol")?.id}`,
     );
-  });
-
-  it.each([
-    'graph TD\n a@{ img: "https://evil.example/pixel" }',
-    'graph TD\n a@{ "img": "/pixel" }',
-    "graph TD\n a@{ shape: image }",
-    'graph TD\n a["<img src="/pixel">"]',
-    "graph TD\n a[bad]\n style a fill:u/*comment*/rl(/pixel)",
-    'graph TD\n a["/*"]\n b@{ img: "/pixel" }\n c["*/"]',
-    'stateDiagram-v2\n state a <<choice>>\n a --> b: <img src="/pixel">',
-    'stateDiagram-v2\n state a <<<choice>>img src="/pixel">',
-  ])("rejects resource syntax before the renderer can create an image: %s", async (source) => {
-    let drawings = 0;
-    await draw(
-      {
-        render: async () => {
-          drawings += 1;
-          return "<svg />";
-        },
-      },
-      source,
-    );
-    expect(drawings).toBe(0);
-    expect(container.querySelector('[data-mermaid="unavailable"]')).not.toBeNull();
-  });
-
-  it("draws a state diagram that marks choice, fork and join states", async () => {
-    let drawings = 0;
-    await draw(
-      {
-        render: async () => {
-          drawings += 1;
-          return '<svg id="d3"><g><text>verdict</text></g></svg>';
-        },
-      },
-      "stateDiagram-v2\n state verdict <<choice>>\n state split <<fork>>\n state merge <<join>>\n Review --> verdict",
-    );
-    expect(drawings).toBe(1);
-    expect(container.querySelector('[data-mermaid="drawn"]')?.textContent).toBe("verdict");
   });
 
   it("falls back to the escaped source with a localized note", async () => {

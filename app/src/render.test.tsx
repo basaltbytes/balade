@@ -182,9 +182,9 @@ describe("the walkthrough route", () => {
     expect(rendered).toContain("FarAway");
   });
 
-  /* Mermaid needs a document and only ever loads from an effect hook, so server
-     rendering neither imports it nor draws anything. */
-  it("holds a mermaid block at its placeholder without reaching for mermaid", () => {
+  /* Pele only ever loads from an effect hook, so server rendering neither
+     imports it nor draws anything. */
+  it("holds a mermaid block at its placeholder without reaching for the renderer", () => {
     const payload: Payload = {
       ...pr96,
       sections: [

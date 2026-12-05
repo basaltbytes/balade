@@ -62,8 +62,8 @@ cd "$PROJECT"
 
 npm init -y >/dev/null
 npm install --ignore-scripts --no-audit --no-fund "$CORE_TARBALL" "$TARBALL" >/dev/null
-# The CLI installs no renderer: React, Mermaid and Shiki arrive only with @balade/viewer.
-assert_lockfile_excludes "$PROJECT" react react-dom mermaid shiki @balade/viewer
+# The CLI installs no renderer: React, Pele and Shiki arrive only with @balade/viewer.
+assert_lockfile_excludes "$PROJECT" react react-dom pele shiki @balade/viewer
 
 BIN="$PROJECT/node_modules/.bin/balade"
 

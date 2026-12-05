@@ -1,7 +1,6 @@
-/* A ```mermaid fence. The source is pull-request text, so the diagram is drawn
-   in the browser and the markup passes the sink guard in `mermaid/mermaid.ts`
-   before it is injected; anything mermaid cannot draw falls back to the source
-   as escaped text. */
+/* A ```mermaid fence. The source is pull-request text, so the markup pele draws
+   passes the sink guard in `mermaid/mermaid.ts` before it is injected; anything
+   pele cannot draw falls back to the source as escaped text. */
 
 import { useRef } from "react";
 import type { MermaidBlock } from "../contract";
@@ -13,20 +12,16 @@ const FRAME = "my-4 border border-border rounded-[11px] overflow-hidden bg-backg
 
 export function Mermaid({ block }: { block: MermaidBlock }) {
   const strings = useStrings();
-  const stage = useRef<HTMLDivElement>(null);
-  const diagram = useMermaidDiagram(block.source, stage);
+  const frame = useRef<HTMLDivElement>(null);
+  const diagram = useMermaidDiagram(block.source, frame);
 
   return (
     <div
-      className={`${FRAME} relative`}
+      ref={frame}
+      className={FRAME}
       data-mermaid={diagram.state}
       aria-busy={diagram.state === "pending"}
     >
-      <div
-        ref={stage}
-        className="absolute inset-x-0 top-0 invisible pointer-events-none"
-        aria-hidden="true"
-      />
       {diagram.state === "pending" ? (
         <div className="h-24" />
       ) : diagram.state === "drawn" ? (
