@@ -1,5 +1,16 @@
 # balade
 
+## 0.20.2
+
+### Patch Changes
+
+- 78ce277: `balade` now depends on Effect 4.2.0. A project that installed `balade` beside `@balade/core` after Effect 4.2.0 was released got two copies of Effect, and the library calls failed to type-check.
+- 5d6392b: A `mermaid` fence is now drawn by [Pele](https://pele.run) instead of Mermaid.js. The fence tag and the diagram syntax are unchanged. Diagrams follow the viewer's theme colours and fonts, and only the diagram types a walkthrough uses are loaded. Labels with `<br/>`, HTML entities, backslashes or bold and italic text now draw; before, such a diagram showed its source as text. A `click … href`, a link or an image node draws as its label only. Node positions and edge routing differ from Mermaid.js. `@balade/viewer` depends on `pele` and no longer on `mermaid`.
+- Updated dependencies [78ce277]
+- Updated dependencies [5d6392b]
+  - @balade/core@0.20.2
+  - @balade/viewer@0.20.2
+
 ## 0.20.1
 
 ### Patch Changes
