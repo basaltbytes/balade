@@ -1,7 +1,8 @@
 /* The GitHub-style file diff browser shared by `{% files %}` and the public
    `Diff` component: every row opens its own diff, split or unified, with
-   expand-context when the row carries the full old/new contents. Callers
-   supply what only they know: the row link, a note and the Viewed control. */
+   expand-context when the row carries the whole file at both sides. A payload
+   entry without it says why. Callers supply what only they know: the row link,
+   a note and the Viewed control. */
 
 import { DiffModeEnum, DiffView } from "@git-diff-view/react";
 import { useMemo, useState, type ReactNode } from "react";
@@ -69,22 +70,24 @@ export function FileRow({ row, defaultOpen, link, note, viewed }: FileRowProps) 
   const highlighter = useDiffHighlighter([row.lang]);
   const [dir, name] = splitPath(row.path);
   const { patch } = row;
+  const whole = patch.kind === "text" && patch.content._tag === "Whole" ? patch.content : null;
   const highlightSkipped =
     open &&
     patch.kind === "text" &&
-    [patch.unified, patch.oldContent, patch.newContent].some(
+    [patch.unified, whole?.old ?? null, whole?.new ?? null].some(
       (content) => content !== null && hasOverlongHighlightLine(content),
     );
 
   const data = useMemo(() => {
     if (patch.kind !== "text" || !hasHunk(patch.unified)) return null;
+    const sides = patch.content._tag === "Whole" ? patch.content : { old: null, new: null };
     return {
       oldFile: {
         fileName: row.oldPath ?? row.path,
         fileLang: row.lang,
-        content: patch.oldContent,
+        content: sides.old,
       },
-      newFile: { fileName: row.path, fileLang: row.lang, content: patch.newContent },
+      newFile: { fileName: row.path, fileLang: row.lang, content: sides.new },
       hunks: [normalizeUnified(patch.unified, row.path, row.oldPath)],
     };
   }, [patch, row.path, row.oldPath, row.lang]);
@@ -163,6 +166,9 @@ export function FileRow({ row, defaultOpen, link, note, viewed }: FileRowProps) 
           ) : (
             <>
               {patch.truncated && <Banner>{strings.files.truncated}</Banner>}
+              {patch.content._tag === "LeftOut" && (
+                <Banner>{strings.files.contentLeftOut[patch.content.reason]}</Banner>
+              )}
               {highlightSkipped && <Banner>{strings.highlightSkippedLongLine}</Banner>}
               <div className="flex items-center justify-end gap-1 px-3 py-2 border-b border-border-soft text-[11px]">
                 {(

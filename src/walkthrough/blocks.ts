@@ -548,7 +548,10 @@ function i18nBlock(env: CompileEnv, sectionId: string): Block {
       status: entry.status,
       additions: entry.additions,
       deletions: entry.deletions,
-      entries: countEntries(entry.diff?.oldContent ?? null, entry.diff?.newContent ?? null),
+      entries: Option.match(env.ctx.changedContent(entry.path), {
+        onNone: () => countEntries(null, null),
+        onSome: (sides) => countEntries(sides.old, sides.new),
+      }),
       ...facets,
     });
   }

@@ -16,8 +16,9 @@ import { softReport } from "../../walkthrough/checker.js";
 import { loadWalkthrough, type LoadError, type LoadOptions } from "../../walkthrough/pipeline.js";
 import { describeFailure } from "../../failure.js";
 import type { Lang, CheckReport } from "../../contract/types.js";
-import type { PullResolution } from "../../contract/context.js";
+import type { FileContentPolicy, PullResolution } from "../../contract/context.js";
 import { exportHtml, type ExportAssets } from "./html.js";
+import { payloadStats, type PayloadStats } from "./stats.js";
 
 export interface BuildOptions {
   cwd: string;
@@ -33,6 +34,8 @@ export interface BuildOptions {
   bundleDir?: string;
   format?: "html" | "json";
   resolution?: PullResolution;
+  /** What the payload holds for each changed file; defaults to full content under 256 KiB. */
+  fileContent?: FileContentPolicy;
 }
 
 /** Written; `reports` may still carry warnings and renderable error cards. */
@@ -40,7 +43,8 @@ export interface Built {
   readonly _tag: "Built";
   readonly file: string;
   readonly bytes: number;
-  readonly changedFileCount: number;
+  /** The payload's size and its largest changed-file entries. */
+  readonly stats: PayloadStats;
   readonly reports: readonly CheckReport[];
 }
 
@@ -102,6 +106,7 @@ export const runBuild = Effect.fn("runBuild")(function* (options: BuildOptions) 
   if (options.lang !== undefined) loadOptions.lang = options.lang;
   if (options.useGh !== undefined) loadOptions.useGh = options.useGh;
   if (options.resolution !== undefined) loadOptions.resolution = options.resolution;
+  if (options.fileContent !== undefined) loadOptions.fileContent = options.fileContent;
   const loaded = yield* loadWalkthrough(loadOptions);
   const report = softReport(loaded);
   if (loaded.payload === null) {
@@ -120,16 +125,22 @@ export const runBuild = Effect.fn("runBuild")(function* (options: BuildOptions) 
     _tag: "Built",
     file,
     bytes: Buffer.byteLength(contents),
-    changedFileCount: loaded.payload.files.length,
+    stats: payloadStats(loaded.payload),
     reports: [report],
   } satisfies Built;
 });
 
-export function exportContentsMessage(changedFileCount: number): string {
-  if (changedFileCount === 0) return "contains only the code ranges the walkthrough pins";
+/** What of the repository the written file discloses. */
+export function exportContentsMessage({ files }: PayloadStats): string {
+  if (files.count === 0) return "contains only the code ranges the walkthrough pins";
+  const changed = `${files.count} changed ${files.count === 1 ? "file" : "files"}`;
+  if (files.withContent === files.count) {
+    return `contains the full contents of all ${changed} at both revisions`;
+  }
+  if (files.withContent === 0) return `contains the diffs of the ${changed}, not their contents`;
   return (
-    `contains the full contents of all ${changedFileCount} changed ` +
-    `${changedFileCount === 1 ? "file" : "files"} at both revisions`
+    `contains the full contents of ${files.withContent} of the ${changed} at both revisions, ` +
+    "and the diffs of the others"
   );
 }
 

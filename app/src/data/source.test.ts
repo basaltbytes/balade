@@ -85,7 +85,7 @@ describe("loadPayload", () => {
       Effect.gen(function* () {
         const invalid = [
           { ...walkthrough, walkthrough: 2 },
-          { ...walkthrough, format: 2 },
+          { ...walkthrough, format: 3 },
           { ...walkthrough, pr: { ...walkthrough.pr, url: "javascript:alert(1)" } },
           { ...walkthrough, sections: {} },
           { ...walkthrough, pr: "42" },

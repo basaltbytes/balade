@@ -63,7 +63,7 @@ npx balade build .agents/walkthroughs/pr-96-loan-refactor.md
 | `generate <pr>` | Draft, validate and open a walkthrough. Accepts `96`, a PR URL, or `'#96'`. |
 | `open [target]` | Start a live review. The target may be a file or PR; omit it to discover all walkthroughs. |
 | `check [file]` | Validate one walkthrough, or all discovered walkthroughs. Use `--json` for the report and `--base <sha> --head <sha>` for an explicit PR range. |
-| `build <file>` | Write a self-contained HTML review or, with `--format json`, a resolved payload. Use `--out` for the destination and `--base <sha> --head <sha>` for an explicit PR range. |
+| `build <file>` | Write a self-contained HTML review or, with `--format json`, a resolved payload. Use `--out` for the destination, `--base <sha> --head <sha>` for an explicit PR range, and `--stats` to print the payload's size and its largest changed files. |
 | `agent setup` | Authenticate and choose the model used by generation and live Q&A. |
 | `agent logout` | Remove every provider credential stored by Balade. |
 | `skills install` | Install the bundled authoring skills for coding agents: one for pull requests, one for specs. |
@@ -431,7 +431,29 @@ balade build review.md --format json --base "$BASE_SHA" --head "$HEAD_SHA" --out
 ```
 
 JSON builds work without the HTML renderer bundle. They contain the same source
-and metadata as HTML exports, including full file contents at both revisions.
+and metadata as HTML exports.
+
+For each changed text file, a payload holds its unified diff and its content at
+the pin. The content at the base is not stored: a reader rebuilds it by applying
+the diff in reverse, and the viewer uses both sides to expand the lines around a
+hunk. Two kinds of file keep only their diff and their git blob ids: files that
+`.gitattributes` marks `linguist-generated`, and files larger than 256 KiB at
+either side. The viewer shows their changed lines and says why it cannot expand
+them. Change the limit with `--file-content-limit 1m` (bytes, or KiB and MiB
+with `k` and `m`), or turn it off with `--file-content-limit off`.
+`--file-content none` keeps only the diff and blob ids of every changed file, for
+a host that stores payloads and loads file content separately. The walkthrough's
+own excerpts stay in the payload either way. The library takes the same choices
+as `fileContent: "full" | "none"` and `fileContentLimit: number | "off"` on
+`build` and `compilePayload`.
+
+```sh
+balade build review.md --format json --base "$BASE_SHA" --head "$HEAD_SHA" --stats
+```
+
+`--stats` prints the payload's size by part and its ten largest changed files,
+with the reason any of them holds only its diff. `build` returns the same
+figures as `stats` on its `Built` outcome.
 
 The payload contract is published separately as `@balade/core`. It is safe to
 import in a browser bundle and depends on Effect 4 (a peer), Markdoc and YAML,
@@ -439,10 +461,14 @@ not on the CLI or its agent runtime. Its `decodePayload` returns an Effect that 
 HTTP or HTTPS `pr.url`. Another safe integer format version fails with
 `PayloadFormatUnsupported`; malformed data, including unsafe integers, fails with
 `PayloadInvalid`.
-Only the current payload format (`format: 1`) is supported. Keep the walkthrough
-source and recompile stored payloads when the format changes. This version is
-separate from the input's `walkthrough: 1`. Review-storage keys belong to the
-renderer and are not part of the payload.
+This version writes payload format 2 and reads formats 1 and 2, so payloads
+stored by earlier versions keep decoding and rendering. Format 1 payloads carry
+`oldContent` beside `newContent`; format 2 payloads leave it out unless the diff
+cannot rebuild it. Read a file's two sides with `fileContents(entry.status,
+entry.diff)` from `@balade/core`, which returns `{ old, new }` or fails with
+`ContentNotInPayload` for a modified file whose content was left out. The
+format is separate from the input's `walkthrough: 1`. Review-storage keys belong
+to the renderer and are not part of the payload.
 
 ### Clarification answers from your own agent
 

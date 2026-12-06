@@ -7,6 +7,13 @@ import {
 } from "./walkthrough/answer.js";
 
 export * from "./contract/payload.js";
+export {
+  ContentNotInPayload,
+  contentsFromPin,
+  fileContents,
+  PatchMismatch,
+} from "./contract/content.js";
+export type { FileContents } from "./contract/content.js";
 export { checkAnswerEffect } from "./walkthrough/answer.js";
 export type { AnswerCheckResult, PayloadAnswerSource } from "./walkthrough/answer.js";
 export { clarificationContext } from "./clarification.js";

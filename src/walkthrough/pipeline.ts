@@ -8,6 +8,7 @@ import type { Lang, CheckDiagnostic, Payload, RangeEcho } from "../contract/type
 import {
   ContextResolver,
   type CommandFailed,
+  type FileContentPolicy,
   type PullResolution,
   type ResolveError,
   type ResolveOptions,
@@ -31,6 +32,8 @@ export interface LoadOptions {
   lang?: Lang;
   /** `false` skips gh entirely. */
   useGh?: boolean;
+  /** What the payload holds for each changed file; defaults to full content under the size limit. */
+  fileContent?: FileContentPolicy;
 }
 
 export interface LoadResult {
@@ -79,6 +82,7 @@ export const loadWalkthrough = Effect.fn("loadWalkthrough")(function* (options: 
   };
   if (options.resolution !== undefined) request.resolution = options.resolution;
   if (options.useGh !== undefined) request.useGh = options.useGh;
+  if (options.fileContent !== undefined) request.fileContent = options.fileContent;
   const resolved = yield* resolver.resolve(request);
   const diagnostics = [...doc.diagnostics, ...resolved.diagnostics];
   const sourcePath =

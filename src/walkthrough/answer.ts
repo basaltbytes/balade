@@ -6,6 +6,7 @@ import {
   type PullRange,
   type ResolveError,
 } from "../contract/context.js";
+import { fileContents } from "../contract/content.js";
 import { changedLines, sourceLines } from "../contract/diff.js";
 import type { Block, Payload } from "../contract/types.js";
 import { parseDocument } from "./document.js";
@@ -121,18 +122,38 @@ const checkPayloadAnswer = Effect.fn("checkPayloadAnswer")(function* (
   payload: Payload,
 ) {
   const files = new Map(payload.files.map((file) => [file.path, file]));
+  const sides = (path: string) => {
+    const entry = files.get(path);
+    return entry?.diff == null ? undefined : fileContents(entry.status, entry.diff);
+  };
+  const contents = (path: string) =>
+    Option.fromUndefinedOr(sides(path)).pipe(Option.flatMap(Result.getSuccess));
   return yield* checkAnswerWithContext(body, {
     file: payload.sourcePath,
     preset: payload.preset,
     resolve: (references) => {
       const missing = references.filter((path) => !files.has(path));
-      if (missing.length > 0) {
+      const withoutContent = references.filter((path) => {
+        const read = sides(path);
+        return (
+          read !== undefined &&
+          Result.isFailure(read) &&
+          read.failure._tag === "ContentNotInPayload"
+        );
+      });
+      if (missing.length > 0 || withoutContent.length > 0) {
         return Effect.fail(
           new FragmentInvalid({
-            diagnostics: missing.map(
-              (path) =>
-                `file-unresolvable: \`${path}\` is not in the payload. Payload answers can reference only changed files; use a repository source to reference unchanged files.`,
-            ),
+            diagnostics: [
+              ...missing.map(
+                (path) =>
+                  `file-unresolvable: \`${path}\` is not in the payload. Payload answers can reference only changed files; use a repository source to reference unchanged files.`,
+              ),
+              ...withoutContent.map(
+                (path) =>
+                  `file-unresolvable: the payload holds only the diff of \`${path}\`, not its content. Use a repository source to reference it.`,
+              ),
+            ],
           }),
         );
       }
@@ -143,10 +164,12 @@ const checkPayloadAnswer = Effect.fn("checkPayloadAnswer")(function* (
         changed: new Map(
           references.map((path) => [path, changedLines(files.get(path)?.diff?.unified ?? "")]),
         ),
-        blob: (path) => {
-          const content = files.get(path)?.diff?.newContent;
-          return content == null ? Option.none() : Option.some(sourceLines(content));
-        },
+        blob: (path) =>
+          contents(path).pipe(
+            Option.flatMap((sides) => Option.fromNullOr(sides.new)),
+            Option.map(sourceLines),
+          ),
+        changedContent: contents,
         submoduleUnreadable: new Map(),
       };
       return Effect.succeed(context);

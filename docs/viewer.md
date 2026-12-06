@@ -19,7 +19,13 @@ export function ReviewPage({ payload }: { payload: unknown }) {
 The component checks the payload before rendering it, including the format
 version and the HTTP/HTTPS restriction on the PR URL. Invalid data and unsupported
 formats show an error in English or French. Use the payload produced by
-`compilePayload` or `balade build --format json`.
+`compilePayload` or `balade build --format json`. Payloads in format 1, written
+by balade 0.20 and earlier, render as before.
+
+A changed file whose content the payload holds can expand the lines around each
+hunk. A file whose content was left out, because it is generated, over the build's
+size limit, or built with `--file-content none`, shows its changed lines and a
+notice in its row that says why they cannot be expanded.
 
 Review marks live in component memory unless you supply storage. Clarification
 controls appear when the host provides that capability:
