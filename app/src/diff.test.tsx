@@ -225,6 +225,38 @@ describe("the standalone Diff", () => {
     expect(row.textContent).toContain("<b>bold</b>.ts");
   });
 
+  it("loads a file that names its head, so the lines around its hunk expand", async () => {
+    const head = Array.from({ length: 20 }, (_, index) => `line ${index + 1}`);
+    head[9] = "line ten";
+    const edited: DiffFile = {
+      path: "src/lines.ts",
+      status: "modified",
+      additions: 1,
+      deletions: 1,
+      patch: {
+        kind: "text",
+        text: "@@ -9,3 +9,3 @@\n line 9\n-line 10\n+line ten\n line 11",
+      },
+      head: { commit: "c".repeat(40), blob: "d".repeat(40) },
+    };
+    const requests: unknown[] = [];
+    await render({
+      files: [edited],
+      defaultExpanded: true,
+      loadFile: (request) => {
+        requests.push(request);
+        return Promise.resolve(`${head.join("\n")}\n`);
+      },
+    });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+
+    expect(requests).toEqual([{ path: edited.path, commit: "c".repeat(40), blob: "d".repeat(40) }]);
+    const row = rowOf(edited.path);
+    const expand = row.querySelector<HTMLButtonElement>('button[title^="Expand"]');
+    await act(async () => expand?.click());
+    expect(row.textContent).toContain("line 2");
+  });
+
   it("rejects files that do not match the props type", async () => {
     /* A JavaScript caller is not held to the prop types. */
     const files: ReadonlyArray<DiffFile> = JSON.parse('[{ "path": "a.ts", "status": "copied" }]');

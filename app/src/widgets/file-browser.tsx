@@ -1,16 +1,18 @@
 /* The GitHub-style file diff browser shared by `{% files %}` and the public
    `Diff` component: every row opens its own diff, split or unified, with
-   expand-context when the row carries the whole file at both sides. A payload
-   entry without it says why. Callers supply what only they know: the row link,
-   a note and the Viewed control. */
+   expand-context when the row has the whole file at both sides, from the
+   payload or from the host's loader. A payload entry without it says why.
+   Callers supply what only they know: the row link, a note and the Viewed
+   control. */
 
 import { DiffModeEnum, DiffView } from "@git-diff-view/react";
 import { useMemo, useState, type ReactNode } from "react";
 import { hasHunk, normalizeUnified, splitPath } from "../data/diff";
-import type { DiffRow, Totals } from "../data/diff-files";
+import type { DiffRow, RowContent, Totals } from "../data/diff-files";
 import { useDiffHighlighter } from "../highlight/diff-highlighter";
 import { hasOverlongHighlightLine } from "../highlight/shiki";
 import { Chip } from "../ui/bits";
+import { useRowContent } from "../ui/file-content-context";
 import { Octicon, FileStatusIcon } from "../ui/octicon";
 import { useStrings } from "../ui/strings";
 
@@ -63,6 +65,8 @@ function Banner({ children }: { children: ReactNode }) {
   );
 }
 
+const NO_CONTENT: RowContent = { _tag: "Patch" };
+
 export function FileRow({ row, defaultOpen, link, note, viewed }: FileRowProps) {
   const strings = useStrings();
   const [open, setOpen] = useState(defaultOpen);
@@ -70,7 +74,8 @@ export function FileRow({ row, defaultOpen, link, note, viewed }: FileRowProps) 
   const highlighter = useDiffHighlighter([row.lang]);
   const [dir, name] = splitPath(row.path);
   const { patch } = row;
-  const whole = patch.kind === "text" && patch.content._tag === "Whole" ? patch.content : null;
+  const content = useRowContent(patch.kind === "text" ? patch.content : NO_CONTENT, open);
+  const whole = content._tag === "Whole" ? content : null;
   const highlightSkipped =
     open &&
     patch.kind === "text" &&
@@ -80,7 +85,7 @@ export function FileRow({ row, defaultOpen, link, note, viewed }: FileRowProps) 
 
   const data = useMemo(() => {
     if (patch.kind !== "text" || !hasHunk(patch.unified)) return null;
-    const sides = patch.content._tag === "Whole" ? patch.content : { old: null, new: null };
+    const sides = whole ?? { old: null, new: null };
     return {
       oldFile: {
         fileName: row.oldPath ?? row.path,
@@ -90,7 +95,7 @@ export function FileRow({ row, defaultOpen, link, note, viewed }: FileRowProps) 
       newFile: { fileName: row.path, fileLang: row.lang, content: sides.new },
       hunks: [normalizeUnified(patch.unified, row.path, row.oldPath)],
     };
-  }, [patch, row.path, row.oldPath, row.lang]);
+  }, [patch, whole, row.path, row.oldPath, row.lang]);
 
   return (
     <div
@@ -166,8 +171,8 @@ export function FileRow({ row, defaultOpen, link, note, viewed }: FileRowProps) 
           ) : (
             <>
               {patch.truncated && <Banner>{strings.files.truncated}</Banner>}
-              {patch.content._tag === "LeftOut" && (
-                <Banner>{strings.files.contentLeftOut[patch.content.reason]}</Banner>
+              {content._tag === "LeftOut" && (
+                <Banner>{strings.files.contentLeftOut[content.reason]}</Banner>
               )}
               {highlightSkipped && <Banner>{strings.highlightSkippedLongLine}</Banner>}
               <div className="flex items-center justify-end gap-1 px-3 py-2 border-b border-border-soft text-[11px]">
