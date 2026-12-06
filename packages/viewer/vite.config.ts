@@ -6,9 +6,9 @@ import { defineConfig } from "vite";
 import { viewerBoundaries } from "../../scripts/viewer-build";
 
 /* Libraries a host may already ship stay external so its bundler resolves one
-   copy; the curated Shiki grammars and Pele remain dynamic imports. The diff
-   component stays bundled: its upstream highlighter imports every
-   highlight.js grammar, which only this build's adapter removes. */
+   copy, tailwind-merge included; the curated Shiki grammars and Pele remain
+   dynamic imports. The diff component stays bundled: its upstream highlighter
+   imports every highlight.js grammar, which only this build's adapter removes. */
 const external = [
   /^react(?:\/|$)/,
   /^react-dom(?:\/|$)/,
@@ -17,6 +17,7 @@ const external = [
   /^@shikijs\//,
   /^pele(?:\/|$)/,
   /^@primer\/octicons-react(?:\/|$)/,
+  /^tailwind-merge(?:\/|$)/,
 ];
 
 export default defineConfig({

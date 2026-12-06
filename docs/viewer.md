@@ -140,6 +140,86 @@ title, HTML attributes, URL and history to your app; use `onSectionChange` if yo
 want to update your router. Section IDs include an instance prefix. For separate
 server-rendered React roots, give each root a distinct React `identifierPrefix`.
 
+### Parts
+
+Each part is a property of `Walkthrough` and a named export of its own. Every
+part takes `className`, which is merged into the classes of the element in the
+last column.
+
+| Part | Named export | Renders | `className` goes to |
+| --- | --- | --- | --- |
+| `Walkthrough.Root` | `WalkthroughRoot` | the viewer's providers around your layout | the `.balade-viewer` element |
+| `Walkthrough.Header` | `WalkthroughHeader` | `Title`, `PullRequest` and `Stats` in a `header`, then the banners after it | the `header` |
+| `Walkthrough.Title` | `WalkthroughTitle` | the icon, the title and the pull request number | the title row |
+| `Walkthrough.PullRequest` | `WalkthroughPullRequest` | the state badge and the "wants to merge" line, or nothing without a pull request | the row |
+| `Walkthrough.Stats` | `WalkthroughStats` | files changed, additions and deletions, the pinned commit and the meta chips | the row |
+| `Walkthrough.Banners` | `WalkthroughBanners` | the stale banner, the save warning, the reset banner, the "all reviewed" banner and the errors that belong to no section | a `div` around them, hidden while no banner shows |
+| `Walkthrough.Nav` | `WalkthroughNav` | the section list, with progress and the review toggles | the `nav` |
+| `Walkthrough.SheetNav` | `WalkthroughSheetNav` | below 768px, a bottom bar that opens the section list as a sheet | the bar, `[data-section-bar]` |
+| `Walkthrough.Sections` | `WalkthroughSections` | the sections | the `div` that holds them |
+| `Walkthrough.Footer` | `WalkthroughFooter` | the walkthrough's source path | the `footer` |
+| `Walkthrough.Clarifications` | `WalkthroughClarifications` | the "Ask agent" prompt on a selection, and the questions panel | the panel, `[data-qa-panel]` |
+
+`Header` and `Banners` take `headDistance`, which overrides the distance given
+to `Root` for the stale banner. `SheetNav` hides itself from 768px, measured on
+the viewer's width.
+
+A page that already shows the pull request's title and state can leave `Title`
+and `PullRequest` out:
+
+```tsx
+<Walkthrough.Root payload={payload} host={host}>
+  <div className="flex gap-8">
+    <article className="min-w-0 flex-1">
+      <Walkthrough.Stats className="mt-0" />
+      <Walkthrough.Banners className="mt-4" />
+      <Walkthrough.Sections className="mt-6" />
+    </article>
+    <aside className="hidden w-64 shrink-0 @min-[768px]:block">
+      <div className="sticky top-0">
+        <Walkthrough.Nav />
+      </div>
+    </aside>
+  </div>
+  <Walkthrough.SheetNav />
+  <Walkthrough.Clarifications layout="drawer" />
+</Walkthrough.Root>
+```
+
+`WalkthroughView` passes `className` to its root, and `classNames` to the
+elements of its layout that are not parts: `layout`, the row that holds the
+section list and the reading column, `aside`, the section list's column, and
+`main`, the reading column.
+
+```tsx
+<WalkthroughView
+  payload={payload}
+  classNames={{ layout: "px-0 @min-[640px]:px-0", main: "max-w-none" }}
+/>
+```
+
+### Tailwind classes from your application
+
+The viewer's stylesheet is built with Tailwind without a prefix, so its classes
+have the same names as the ones your Tailwind build generates. Nothing needs to
+be configured, and the import order of the two stylesheets does not matter.
+Import `@balade/viewer/viewer.css` as it is, not inside an `@layer`.
+
+- A part merges your `className` with [tailwind-merge](https://github.com/dcastil/tailwind-merge):
+  a class that sets the same property with the same variant replaces the part's
+  own, so `px-0` replaces `px-4`. A variant is replaced only by a class with the
+  same variant: the default layout pads with `px-4 @min-[640px]:px-6`, so
+  `px-0` alone leaves the 24px from 640px on. Pass `px-0 @min-[640px]:px-0`.
+- A class that the viewer's stylesheet also defines gets the viewer's rule and
+  tokens. The viewer's rules are scoped as `.balade-viewer .text-primary` and
+  sit outside any cascade layer, so they win over the `@layer utilities` rules
+  of your build. `text-primary` inside the viewer is the viewer's primary
+  color; set the `--balade-*` tokens to change it.
+- Any other class comes from your build, as anywhere else on your page.
+- The root's own background, text color, font and size come from the
+  stylesheet's `.balade-viewer` rule, which a utility on `Root` does not
+  override. Change them with the tokens below or a rule on `.balade-viewer.your-class`.
+
 ## Show changed files without a walkthrough
 
 `Diff` renders a list of changed files with the same diff browser as a

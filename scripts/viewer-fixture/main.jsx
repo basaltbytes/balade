@@ -228,6 +228,45 @@ function Fixture() {
           <Walkthrough.Clarifications />
         </Walkthrough.Root>
       </div>
+      {/* A host page that shows the title itself: its own row order, no
+          horizontal padding, and classes from its own Tailwind build. */}
+      <div id="parts">
+        <Walkthrough.Root payload={payload} headDistance={2} className="bg-transparent">
+          <div className="flex flex-row-reverse gap-6">
+            <aside className="w-64 shrink-0">
+              <Walkthrough.Nav />
+            </aside>
+            <article className="min-w-0 flex-1">
+              <Walkthrough.Stats className="mt-0 text-primary" />
+              <Walkthrough.Banners className="mt-5" />
+              <Walkthrough.Sections className="mt-4" />
+            </article>
+          </div>
+          <Walkthrough.SheetNav />
+        </Walkthrough.Root>
+      </div>
+      <div id="flush">
+        <WalkthroughView payload={payload} classNames={{ layout: "px-0 @min-[640px]:px-0" }} />
+      </div>
+      <div id="narrow-only">
+        <WalkthroughView payload={payload} classNames={{ layout: "px-0" }} />
+      </div>
+      <div id="long-title" style={{ width: 700 }}>
+        <WalkthroughView
+          payload={{
+            ...payload,
+            sections: payload.sections.map((section, index) =>
+              index === 0
+                ? {
+                    ...section,
+                    title:
+                      "A section title long enough to wrap onto a second line in a narrow column",
+                  }
+                : section,
+            ),
+          }}
+        />
+      </div>
       <div id="diff">
         <Diff
           files={diffFiles}

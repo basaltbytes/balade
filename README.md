@@ -550,8 +550,10 @@ import "@balade/viewer/viewer.css";
 
 Supply a `WalkthroughHost` to persist review marks, answer clarification
 questions, or load the content of changed files that a `--file-content none`
-payload leaves out (`loadFile`). `Walkthrough.Root`, `Header`, `Nav`, `Sections`
-and `Clarifications` let you arrange the review in your own layout. `Diff` renders a pull request's
+payload leaves out (`loadFile`). `Walkthrough.Root` and its parts (`Header` or
+its pieces `Title`, `PullRequest`, `Stats` and `Banners`, then `Nav`, `SheetNav`,
+`Sections`, `Footer` and `Clarifications`) let you arrange the review in your
+own layout, each with a `className` merged into its defaults. `Diff` renders a pull request's
 changed files in the same diff browser without a walkthrough. Each instance
 keeps its browser state and CSS scoped to the viewer. Shiki, Pele, Octicons,
 Effect and React are dependencies or peers rather than bundled copies, so your

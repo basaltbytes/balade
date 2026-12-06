@@ -5,6 +5,7 @@ import type { QaAnchor, QaThread } from "../contract";
 import { useRenderEffect } from "../ui/render-runtime";
 import { ensureLangs, withHighlightFallback } from "../highlight/shiki";
 import { BlockView } from "../widgets";
+import { mergeClasses } from "./class-names";
 import { Octicon } from "./octicon";
 import { useQa } from "./qa-context";
 import { useStrings } from "./strings";
@@ -129,7 +130,13 @@ function latestQuestion(thread: QaThread | undefined): string {
   return thread.turns.at(-1)?.question ?? "";
 }
 
-export function QaPanel({ layout = "drawer" }: { layout?: "inline" | "drawer" }) {
+export function QaPanel({
+  layout = "drawer",
+  className,
+}: {
+  layout?: "inline" | "drawer";
+  className?: string | undefined;
+}) {
   const qa = useQa();
   const strings = useStrings();
   const panel = qa.panel;
@@ -152,7 +159,13 @@ export function QaPanel({ layout = "drawer" }: { layout?: "inline" | "drawer" })
         );
 
   return (
-    <div className={layout === "drawer" ? "absolute inset-0 z-50" : "relative"} data-qa-panel>
+    <div
+      className={mergeClasses(
+        layout === "drawer" ? "absolute inset-0 z-50" : "relative",
+        className,
+      )}
+      data-qa-panel
+    >
       {layout === "drawer" && (
         <button
           type="button"

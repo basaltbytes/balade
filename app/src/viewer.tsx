@@ -6,14 +6,26 @@ import type { WalkthroughHost } from "./host";
 import { ensureLangs, withHighlightFallback } from "./highlight/shiki";
 import { NavigationProvider, useNavigation, type NavigationProps } from "./ui/navigation-context";
 import { FileContentProvider } from "./ui/file-content-context";
-import { PayloadProvider, usePayload } from "./ui/payload-context";
+import { PayloadProvider } from "./ui/payload-context";
 import { QaProvider } from "./ui/qa-context";
 import { QaPanel, SelectionAsk } from "./ui/qa";
 import { RenderRuntimeProvider, useRenderEffect } from "./ui/render-runtime";
 import { ReviewProvider, useReviewApi } from "./ui/review-context";
-import { SheetNav } from "./ui/sheet-nav";
+import { mergeClasses } from "./ui/class-names";
 import { StringsProvider, useStrings } from "./ui/strings";
-import { WalkthroughHeader, WalkthroughNav, WalkthroughSections } from "./ui/walkthrough-parts";
+import {
+  WalkthroughBanners,
+  WalkthroughFooter,
+  WalkthroughHeader,
+  WalkthroughNav,
+  WalkthroughPullRequest,
+  WalkthroughSections,
+  WalkthroughSheetNav,
+  WalkthroughStats,
+  WalkthroughTitle,
+  type WalkthroughBannersProps,
+  type WalkthroughPartProps,
+} from "./ui/walkthrough-parts";
 import { ViewportOverlay, ViewportProvider } from "./ui/viewport";
 
 export { Diff, type DiffProps, type DiffFile, type DiffPatch } from "./diff";
@@ -56,7 +68,7 @@ function Root({
     const lang = Predicate.hasProperty(input, "lang") && input.lang === "fr" ? "fr" : "en";
     return (
       <StringsProvider lang={lang}>
-        <div className={`balade-viewer ${className ?? ""}`} style={style} lang={lang}>
+        <div className={mergeClasses("balade-viewer", className)} style={style} lang={lang}>
           <PayloadError unsupported={decoded.failure._tag === "PayloadFormatUnsupported"} />
         </div>
       </StringsProvider>
@@ -124,7 +136,7 @@ function ViewerState({
     <div
       ref={root}
       lang={payload.lang}
-      className={`balade-viewer ${review.hideReviewed ? "hide-reviewed" : ""} ${className ?? ""}`}
+      className={mergeClasses("balade-viewer", review.hideReviewed && "hide-reviewed", className)}
       style={style}
     >
       <PayloadProvider value={presentation}>
@@ -142,62 +154,112 @@ function ViewerState({
   );
 }
 
-function Clarifications({ layout = "inline" }: { layout?: "inline" | "drawer" }) {
+export interface WalkthroughClarificationsProps extends WalkthroughPartProps {
+  /** `inline` lists the threads in place; `drawer` opens them over the viewer. */
+  readonly layout?: "inline" | "drawer";
+}
+
+/** The selection prompt and the threads panel; `className` goes to the panel, `[data-qa-panel]`. */
+function Clarifications({ layout = "inline", className }: WalkthroughClarificationsProps) {
   return (
     <>
       <SelectionAsk />
       {layout === "drawer" ? (
         <ViewportOverlay>
-          <QaPanel layout="drawer" />
+          <QaPanel layout="drawer" className={className} />
         </ViewportOverlay>
       ) : (
-        <QaPanel layout="inline" />
+        <QaPanel layout="inline" className={className} />
       )}
     </>
   );
 }
 
-function DefaultLayout() {
-  const payload = usePayload();
-  const { active } = useNavigation();
-  const strings = useStrings();
+/** Classes for the default layout's own elements, merged like a part's `className`. */
+export interface WalkthroughLayoutClassNames {
+  /** The row holding the section list and the reading column. */
+  readonly layout?: string;
+  /** The section list's column, shown from 768px. */
+  readonly aside?: string;
+  /** The reading column: header, sections and footer. */
+  readonly main?: string;
+}
+
+export interface WalkthroughViewProps extends WalkthroughProps {
+  readonly classNames?: WalkthroughLayoutClassNames;
+}
+
+function DefaultLayout({ classNames }: { classNames: WalkthroughLayoutClassNames | undefined }) {
   return (
     <>
-      <div className="mx-auto max-w-[1280px] flex gap-8 px-4 @min-[640px]:px-6">
-        <aside className="w-[268px] shrink-0 hidden @min-[768px]:block">
+      <div
+        className={mergeClasses(
+          "mx-auto max-w-[1280px] flex gap-8 px-4 @min-[640px]:px-6",
+          classNames?.layout,
+        )}
+      >
+        <aside
+          className={mergeClasses(
+            "w-[268px] shrink-0 hidden @min-[768px]:block",
+            classNames?.aside,
+          )}
+        >
           <div className="sticky top-0 max-h-screen overflow-y-auto py-8 pr-2">
             <WalkthroughNav />
           </div>
         </aside>
-        <main className="min-w-0 flex-1 max-w-[960px] py-8 pb-28 @min-[768px]:pb-8">
+        <main
+          className={mergeClasses(
+            "min-w-0 flex-1 max-w-[960px] py-8 pb-28 @min-[768px]:pb-8",
+            classNames?.main,
+          )}
+        >
           <WalkthroughHeader />
           <WalkthroughSections />
-          <footer className="border-t border-border pt-4 text-[12.5px] text-muted-foreground flex items-center gap-3 flex-wrap">
-            <span className="font-mono">{payload.sourcePath}</span>
-            <span>·</span>
-            <span>{strings.readOnlyArtifact}</span>
-          </footer>
+          <WalkthroughFooter />
         </main>
       </div>
-      <SheetNav payload={payload} active={active} />
+      <WalkthroughSheetNav />
       <Clarifications layout="drawer" />
     </>
   );
 }
 
 /** The default responsive layout, built from the same composable parts. */
-export function WalkthroughView(props: WalkthroughProps) {
+export function WalkthroughView({ classNames, ...props }: WalkthroughViewProps) {
   return (
     <Root {...props}>
-      <DefaultLayout />
+      <DefaultLayout classNames={classNames} />
     </Root>
   );
 }
 
+export {
+  Root as WalkthroughRoot,
+  Clarifications as WalkthroughClarifications,
+  WalkthroughBanners,
+  WalkthroughFooter,
+  WalkthroughHeader,
+  WalkthroughNav,
+  WalkthroughPullRequest,
+  WalkthroughSections,
+  WalkthroughSheetNav,
+  WalkthroughStats,
+  WalkthroughTitle,
+  type WalkthroughBannersProps,
+  type WalkthroughPartProps,
+};
+
 export const Walkthrough = {
   Root,
   Header: WalkthroughHeader,
+  Title: WalkthroughTitle,
+  PullRequest: WalkthroughPullRequest,
+  Stats: WalkthroughStats,
+  Banners: WalkthroughBanners,
   Nav: WalkthroughNav,
+  SheetNav: WalkthroughSheetNav,
   Sections: WalkthroughSections,
+  Footer: WalkthroughFooter,
   Clarifications,
 };

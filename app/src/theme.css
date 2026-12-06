@@ -3,6 +3,8 @@
 @import "tailwindcss/utilities.css";
 
 @source "./";
+/* Tests name classes too; only the components decide what the stylesheet ships. */
+@source not "./**/*.test.{ts,tsx}";
 
 /* balade's own dark surface. Near-neutral ground (chroma under 0.006 on every
    surface step) so the syntax and diff colors are the only chromatic things on
@@ -183,7 +185,7 @@ section[id] {
   content: "";
   position: absolute;
   left: -29px;
-  top: 7px;
+  top: 0.9rem;
   width: 9px;
   height: 9px;
   border-radius: 9999px;

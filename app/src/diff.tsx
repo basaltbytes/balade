@@ -3,6 +3,7 @@ import { useMemo, type CSSProperties, type MouseEvent } from "react";
 import { decodeDiffFiles, hostHref, totals, type DiffFile } from "./data/diff-files";
 import type { FileLoader } from "./host";
 import type { Lang } from "./i18n";
+import { mergeClasses } from "./ui/class-names";
 import { Octicon } from "./ui/octicon";
 import { FileContentProvider } from "./ui/file-content-context";
 import { RenderRuntimeProvider } from "./ui/render-runtime";
@@ -118,7 +119,7 @@ export function Diff({
   return (
     <RenderRuntimeProvider>
       <StringsProvider lang={lang}>
-        <div className={`balade-viewer ${className ?? ""}`} style={style} lang={lang}>
+        <div className={mergeClasses("balade-viewer", className)} style={style} lang={lang}>
           <FileContentProvider loadFile={loadFile}>
             <DiffFiles
               files={files}

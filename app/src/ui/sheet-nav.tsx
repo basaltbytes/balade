@@ -7,6 +7,7 @@
 import { useEffect, useState } from "react";
 import type { Payload } from "../contract";
 import { ProgressBar } from "./bits";
+import { mergeClasses } from "./class-names";
 import { Nav } from "./nav";
 import { Octicon } from "./octicon";
 import { useReview } from "./review-context";
@@ -70,7 +71,15 @@ function SectionSheet({
   );
 }
 
-export function SheetNav({ payload, active }: { payload: Payload; active: string }) {
+export function SheetNav({
+  payload,
+  active,
+  className,
+}: {
+  payload: Payload;
+  active: string;
+  className?: string | undefined;
+}) {
   const { jump } = useNavigation();
   const strings = useStrings();
   const review = useReview();
@@ -79,7 +88,10 @@ export function SheetNav({ payload, active }: { payload: Payload; active: string
   return (
     <>
       <div
-        className="sticky bottom-0 z-40 border-t border-border bg-background @min-[768px]:hidden"
+        className={mergeClasses(
+          "sticky bottom-0 z-40 border-t border-border bg-background @min-[768px]:hidden",
+          className,
+        )}
         data-section-bar
       >
         <ProgressBar
