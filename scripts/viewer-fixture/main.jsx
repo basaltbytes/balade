@@ -251,6 +251,22 @@ function Fixture() {
       <div id="narrow-only">
         <WalkthroughView payload={payload} classNames={{ layout: "px-0" }} />
       </div>
+      <div id="long-title" style={{ width: 700 }}>
+        <WalkthroughView
+          payload={{
+            ...payload,
+            sections: payload.sections.map((section, index) =>
+              index === 0
+                ? {
+                    ...section,
+                    title:
+                      "A section title long enough to wrap onto a second line in a narrow column",
+                  }
+                : section,
+            ),
+          }}
+        />
+      </div>
       <div id="diff">
         <Diff
           files={diffFiles}

@@ -203,6 +203,39 @@ try {
   );
   assert.equal(await layoutPadding("first"), "24px");
 
+  // A title that wraps keeps its icon on its first line, next to the rail dot.
+  const longHead = await page
+    .locator("#long-title .section-head")
+    .first()
+    .evaluate((head) => {
+      const box = (element) => element.getBoundingClientRect();
+      const icon = box(head.querySelector("svg"));
+      const title = head.querySelector("h2");
+      const range = document.createRange();
+      range.selectNodeContents(title);
+      const lines = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top)));
+      const style = getComputedStyle(title);
+      return {
+        lines: lines.size,
+        iconRight: icon.right,
+        iconCenter: (icon.top + icon.bottom) / 2,
+        titleLeft: box(title).left,
+        firstLine: [
+          box(title).top,
+          box(title).top + parseFloat(style.paddingTop) + parseFloat(style.lineHeight),
+        ],
+        dot: box(head.parentElement).top + parseFloat(getComputedStyle(head, "::before").top) + 4.5,
+      };
+    });
+  assert.ok(longHead.lines >= 2, JSON.stringify(longHead));
+  assert.ok(longHead.iconRight <= longHead.titleLeft, JSON.stringify(longHead));
+  for (const center of [longHead.iconCenter, longHead.dot]) {
+    assert.ok(
+      center > longHead.firstLine[0] && center < longHead.firstLine[1],
+      JSON.stringify(longHead),
+    );
+  }
+
   const first = page.locator("#first");
   await first.locator('[data-balade-section="evidence"] .file-head button').first().click();
   assert.equal(await first.locator("script, img, image").count(), 0);

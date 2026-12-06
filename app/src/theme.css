@@ -185,7 +185,7 @@ section[id] {
   content: "";
   position: absolute;
   left: -29px;
-  top: 7px;
+  top: 0.9rem;
   width: 9px;
   height: 9px;
   border-radius: 9999px;

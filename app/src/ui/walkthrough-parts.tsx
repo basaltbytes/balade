@@ -46,8 +46,19 @@ function SectionView({
         className={`mb-16 ${reviewed ? "reviewed-section" : ""} ${active === section.id ? "is-active" : ""}`}
       >
         <div className="section-head flex items-center flex-wrap gap-2.5 mb-5">
-          <Octicon name={section.icon} size={18} className="text-muted-foreground shrink-0" />
-          <h2 className="text-section font-semibold tracking-[-0.02em]">{section.title}</h2>
+          {/* The icon sits on the title's first line however many lines the title
+              takes. Wrapped lines are tighter than the root's 1.5; the padding keeps
+              a one-line title 1.5 lines tall, which the rail dot lines up with. */}
+          <div className="flex min-w-0 items-baseline gap-2.5">
+            <Octicon
+              name={section.icon}
+              size={18}
+              className="relative top-px shrink-0 text-muted-foreground"
+            />
+            <h2 className="min-w-0 py-[0.175em] text-section leading-[1.15] font-semibold tracking-[-0.02em]">
+              {section.title}
+            </h2>
+          </div>
           {section.badge && <Chip tone={section.badge.tone}>{section.badge.label}</Chip>}
           {section.file !== undefined && (
             <span className="font-mono text-[12px] text-muted-foreground truncate">

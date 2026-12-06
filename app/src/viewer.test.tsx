@@ -145,6 +145,34 @@ describe("parts in a host layout", () => {
     expect([...banners.classList]).toEqual(["empty:hidden", "mb-6"]);
   });
 
+  it("keeps a section's icon and title together however long the title", async () => {
+    const long = "A section title long enough to wrap onto a second line in a narrow column";
+    const [, second] = payload.sections;
+    if (second === undefined) throw new Error("the fixture has one section");
+    await mount(
+      <Walkthrough.Root payload={{ ...payload, sections: [overview, { ...second, title: long }] }}>
+        <Walkthrough.Sections />
+      </Walkthrough.Root>,
+    );
+    const heads = [...container.querySelectorAll(".section-head")];
+    expect(heads).toHaveLength(2);
+    for (const head of heads) {
+      const title = head.querySelector("h2");
+      const group = title?.parentElement;
+      expect(group?.parentElement).toBe(head);
+      expect([...(group?.children ?? [])].map((child) => child.tagName.toLowerCase())).toEqual([
+        "svg",
+        "h2",
+      ]);
+      expect([...(group?.classList ?? [])]).toEqual(
+        expect.arrayContaining(["flex", "items-baseline", "min-w-0"]),
+      );
+      expect(group?.classList).not.toContain("flex-wrap");
+      expect(title?.classList).toContain("min-w-0");
+    }
+    expect(heads[1]?.querySelector("h2")?.textContent).toBe(long);
+  });
+
   /* Each part, the selector of the element that receives `className`, a host
      class, the default it replaces and the defaults it keeps. */
   const cases: ReadonlyArray<[string, ReactNode, string, string, string, string[]]> = [
