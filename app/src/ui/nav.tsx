@@ -7,6 +7,7 @@ import { useNavigation } from "./navigation-context";
 import type { NavNode, Payload, Section } from "../contract";
 import { sectionById } from "../data/review";
 import { MarkButton, ProgressBar } from "./bits";
+import { mergeClasses } from "./class-names";
 import { FileStatusIcon, Octicon, statusColor } from "./octicon";
 import { QaSidebar } from "./qa-sidebar";
 import { useReview } from "./review-context";
@@ -127,14 +128,22 @@ function NavTree({
   );
 }
 
-export function Nav({ payload, active }: { payload: Payload; active: string }) {
+export function Nav({
+  payload,
+  active,
+  className,
+}: {
+  payload: Payload;
+  active: string;
+  className?: string | undefined;
+}) {
   const { jump } = useNavigation();
   const review = useReview();
   const strings = useStrings();
   const sections = sectionById(payload);
 
   return (
-    <nav className="text-[13px] leading-tight">
+    <nav className={mergeClasses("text-[13px] leading-tight", className)}>
       <div className="mb-5 pb-4 border-b border-border">
         <div className="flex items-center justify-between gap-2 mb-2">
           <span className="text-[12px] text-secondary-foreground tabular-nums">

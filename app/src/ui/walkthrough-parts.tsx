@@ -5,15 +5,20 @@ import {
   CompleteBanner,
   ErrorCards,
   Header,
+  HeaderPullRequest,
+  HeaderStats,
+  HeaderTitle,
   PersistBadge,
   ResetBanner,
   StaleBanner,
 } from "./chrome";
+import { mergeClasses } from "./class-names";
 import { JumpLink, Nav } from "./nav";
 import { Octicon } from "./octicon";
 import { usePayload } from "./payload-context";
 import { QaIndicator } from "./qa";
 import { SectionProvider, useReview } from "./review-context";
+import { SheetNav } from "./sheet-nav";
 import { useStrings } from "./strings";
 import { BlockView } from "../widgets";
 import { useNavigation } from "./navigation-context";
@@ -90,11 +95,52 @@ function SectionView({
   );
 }
 
-export function WalkthroughHeader({ headDistance }: { headDistance?: number }) {
+/** Every part takes a `className`, merged into its root element's classes. */
+export interface WalkthroughPartProps {
+  readonly className?: string;
+}
+
+export interface WalkthroughBannersProps extends WalkthroughPartProps {
+  /** Overrides the distance from `Root` and the payload for the stale banner. */
+  readonly headDistance?: number;
+}
+
+/** The title, pull request and stats in a `header`, then the banners as its siblings; `className` goes to the `header`. */
+export function WalkthroughHeader({ headDistance, className }: WalkthroughBannersProps) {
   const payload = usePayload();
   return (
     <>
-      <Header payload={payload} />
+      <Header payload={payload} className={className} />
+      <BannerList headDistance={headDistance} />
+    </>
+  );
+}
+
+export function WalkthroughTitle({ className }: WalkthroughPartProps) {
+  return <HeaderTitle payload={usePayload()} className={className} />;
+}
+
+export function WalkthroughPullRequest({ className }: WalkthroughPartProps) {
+  return <HeaderPullRequest payload={usePayload()} className={className} />;
+}
+
+export function WalkthroughStats({ className }: WalkthroughPartProps) {
+  return <HeaderStats payload={usePayload()} className={className} />;
+}
+
+/** The banners in one element, hidden while none of them shows, so a host's spacing never outlives them. */
+export function WalkthroughBanners({ headDistance, className }: WalkthroughBannersProps) {
+  return (
+    <div className={mergeClasses("empty:hidden", className)}>
+      <BannerList headDistance={headDistance} />
+    </div>
+  );
+}
+
+function BannerList({ headDistance }: { headDistance: number | undefined }) {
+  const payload = usePayload();
+  return (
+    <>
       <StaleBanner headDistance={headDistance ?? payload.headDistance} />
       <PersistBadge />
       <ResetBanner />
@@ -104,13 +150,37 @@ export function WalkthroughHeader({ headDistance }: { headDistance?: number }) {
   );
 }
 
-export function WalkthroughNav() {
+export function WalkthroughNav({ className }: WalkthroughPartProps) {
   const payload = usePayload();
   const { active } = useNavigation();
-  return <Nav payload={payload} active={active} />;
+  return <Nav payload={payload} active={active} className={className} />;
 }
 
-export function WalkthroughSections() {
+/** The bottom bar and the section sheet it opens below 768px; `className` goes to the bar. */
+export function WalkthroughSheetNav({ className }: WalkthroughPartProps) {
+  const payload = usePayload();
+  const { active } = useNavigation();
+  return <SheetNav payload={payload} active={active} className={className} />;
+}
+
+export function WalkthroughFooter({ className }: WalkthroughPartProps) {
+  const payload = usePayload();
+  const strings = useStrings();
+  return (
+    <footer
+      className={mergeClasses(
+        "border-t border-border pt-4 text-[12.5px] text-muted-foreground flex items-center gap-3 flex-wrap",
+        className,
+      )}
+    >
+      <span className="font-mono">{payload.sourcePath}</span>
+      <span>·</span>
+      <span>{strings.readOnlyArtifact}</span>
+    </footer>
+  );
+}
+
+export function WalkthroughSections({ className }: WalkthroughPartProps) {
   const payload = usePayload();
   const { titles, errorsBySection } = useMemo(() => {
     const titles = new Map(payload.sections.map((section) => [section.id, section.title]));
@@ -124,7 +194,7 @@ export function WalkthroughSections() {
     return { titles, errorsBySection };
   }, [payload]);
   return (
-    <div className="sections-rail mt-10">
+    <div className={mergeClasses("sections-rail mt-10", className)}>
       {payload.sections.map((section) => (
         <SectionView
           key={section.id}

@@ -26,7 +26,33 @@ walkthrough needs them. The stylesheet is scoped under `.balade-viewer` and uses
 
 Supply a `WalkthroughHost` to persist review marks, answer clarification
 questions, or load the content of changed files a payload leaves out
-(`loadFile`, also a prop of `Diff`). `Walkthrough.Root`, `Header`, `Nav`, `Sections` and `Clarifications`
-arrange the review in your own layout, and `Diff` renders changed files without
-a walkthrough. The [integration guide](https://github.com/basaltbytes/balade/blob/main/docs/viewer.md)
-covers host adapters, navigation, theme tokens and CSP. MIT licensed.
+(`loadFile`, also a prop of `Diff`). `Diff` renders changed files without a
+walkthrough.
+
+To arrange the review in your own layout, place the parts under
+`Walkthrough.Root`: `Header`, or its pieces `Title`, `PullRequest`, `Stats` and
+`Banners`; `Nav` and, for a narrow container, `SheetNav`; `Sections`, `Footer`
+and `Clarifications`. Each is also a named export (`WalkthroughStats`, …) and
+takes a `className` that replaces a conflicting default class, so `px-0`
+replaces `px-4`. A page that already shows the pull request's title leaves
+`Title` and `PullRequest` out:
+
+```tsx
+<Walkthrough.Root payload={payload} host={host}>
+  <div className="flex gap-8">
+    <article className="min-w-0 flex-1">
+      <Walkthrough.Stats className="mt-0" />
+      <Walkthrough.Banners className="mt-4" />
+      <Walkthrough.Sections className="mt-6" />
+    </article>
+    <aside className="hidden w-64 shrink-0 @min-[768px]:block">
+      <Walkthrough.Nav />
+    </aside>
+  </div>
+  <Walkthrough.SheetNav />
+</Walkthrough.Root>
+```
+
+The [integration guide](https://github.com/basaltbytes/balade/blob/main/docs/viewer.md)
+covers the parts, how your Tailwind classes meet the viewer's, host adapters,
+navigation, theme tokens and CSP. MIT licensed.

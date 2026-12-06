@@ -238,12 +238,15 @@ npm init -y >/dev/null
 npm install --ignore-scripts --no-audit --no-fund react@19.2.8 react-dom@19.2.8 @types/react@19.2.18 tailwindcss@4.3.3 "$CORE_TARBALL" "$VIEWER_TARBALL" >/dev/null
 assert_lockfile_excludes "$VIEWER_HOST" @earendil-works @effect/platform-node @effect/platform-node-shared balade
 cat >"$VIEWER_HOST/viewer-consumer.tsx" <<'EOF_VIEWER'
-import { Diff, Walkthrough, WalkthroughView, ClarificationGenerationChanged, type DiffFile, type WalkthroughHost, type Payload, type QaTurn } from "@balade/viewer";
+import { Diff, Walkthrough, WalkthroughBanners, WalkthroughRoot, WalkthroughStats, WalkthroughView, ClarificationGenerationChanged, type DiffFile, type WalkthroughHost, type Payload, type QaTurn } from "@balade/viewer";
 import { Effect } from "effect";
 const host: WalkthroughHost = { reviewState: { load: async () => null, save: async () => {} } };
 export function review(payload: Payload) {
   Effect.runSync(Effect.succeed(new ClarificationGenerationChanged()));
   return <><WalkthroughView payload={payload} host={host} /><Walkthrough.Root payload={payload}><Walkthrough.Nav /><Walkthrough.Sections /><Walkthrough.Clarifications /></Walkthrough.Root></>;
+}
+export function parts(payload: Payload) {
+  return <><WalkthroughView payload={payload} className="px-0" classNames={{ layout: "px-0", aside: "w-64", main: "max-w-none" }} /><WalkthroughRoot payload={payload} className="mt-0"><WalkthroughStats className="mt-0" /><WalkthroughBanners headDistance={1} className="mt-4" /><Walkthrough.Title /><Walkthrough.PullRequest /><Walkthrough.Header headDistance={0} className="mb-4" /><Walkthrough.Sections className="mt-6" /><Walkthrough.Nav className="text-sm" /><Walkthrough.SheetNav className="bg-card" /><Walkthrough.Footer className="pt-0" /><Walkthrough.Clarifications layout="drawer" className="z-40" /></WalkthroughRoot></>;
 }
 export function question(turn: QaTurn): string { return turn.question; }
 const files: DiffFile[] = [{ path: "a.ts", status: "added", additions: 1, deletions: 0, patch: { kind: "text", text: "@@ -0,0 +1 @@\n+a" } }];

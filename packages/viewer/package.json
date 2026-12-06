@@ -47,7 +47,8 @@
     "@shikijs/langs": "^4.4.1",
     "@shikijs/themes": "^4.4.1",
     "pele": "^1.13.0",
-    "shiki": "^4.4.1"
+    "shiki": "^4.4.1",
+    "tailwind-merge": "^3.7.3"
   },
   "peerDependencies": {
     "effect": "^4.0.0",

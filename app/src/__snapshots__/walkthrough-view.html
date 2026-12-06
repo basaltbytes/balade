@@ -1,0 +1,428 @@
+<div lang="en" class="balade-viewer">
+<div class="balade-overlay-viewport" style="height:100dvh;margin-bottom:calc(-1 * 100dvh)">
+</div>
+<div class="mx-auto max-w-[1280px] flex gap-8 px-4 @min-[640px]:px-6">
+<aside class="w-[268px] shrink-0 hidden @min-[768px]:block">
+<div class="sticky top-0 max-h-screen overflow-y-auto py-8 pr-2">
+<nav class="text-[13px] leading-tight">
+<div class="mb-5 pb-4 border-b border-border">
+<div class="flex items-center justify-between gap-2 mb-2">
+<span class="text-[12px] text-secondary-foreground tabular-nums">0/14 sections reviewed</span>
+</div>
+<span class="block h-[3px] rounded-full bg-secondary overflow-hidden" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="14">
+<span class="block h-full rounded-full transition-[width] duration-200 bg-primary" style="width:0%">
+</span>
+</span>
+<div class="flex items-center flex-wrap gap-2 mt-3">
+<button type="button" class="inline-flex items-center gap-1.5 text-[11.5px] border border-border rounded-md px-2 py-[3px] text-secondary-foreground hover:text-foreground hover:border-primary disabled:opacity-40 disabled:hover:border-border cursor-pointer disabled:cursor-default">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-arrow-right" viewBox="0 0 16 16" width="12" height="12" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>Next unreviewed</button>
+<button type="button" aria-pressed="false" class="inline-flex items-center gap-1.5 text-[11.5px] border rounded-md px-2 py-[3px] cursor-pointer border-border text-secondary-foreground hover:text-foreground hover:border-primary">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-eye" viewBox="0 0 16 16" width="12" height="12" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>Hide reviewed</button>
+</div>
+</div>
+<div class="mb-4">
+<div class="text-[11px] uppercase tracking-wide text-muted-foreground mb-1.5 px-2">Orientation</div>
+<div class="flex items-center gap-2 px-2 py-[5px] rounded-md hover:bg-secondary/60">
+<button type="button" title="Mark reviewed" aria-label="Mark reviewed" aria-pressed="false" disabled="" class="-m-2 inline-flex shrink-0 items-center justify-center p-2 cursor-not-allowed opacity-50 text-muted-foreground/50 hover:text-muted-foreground">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-circle" viewBox="0 0 16 16" width="13" height="13" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+</button>
+<a href="#_R_0_-overview" class="flex items-center gap-2 min-w-0 flex-1">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-list-unordered text-muted-foreground shrink-0" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+<span class="truncate text-secondary-foreground">Overview</span>
+</a>
+</div>
+<div class="flex items-center gap-2 px-2 py-[5px] rounded-md hover:bg-secondary/60">
+<button type="button" title="Mark reviewed" aria-label="Mark reviewed" aria-pressed="false" disabled="" class="-m-2 inline-flex shrink-0 items-center justify-center p-2 cursor-not-allowed opacity-50 text-muted-foreground/50 hover:text-muted-foreground">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-circle" viewBox="0 0 16 16" width="13" height="13" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+</button>
+<a href="#_R_0_-mental-model" class="flex items-center gap-2 min-w-0 flex-1">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-git-compare text-muted-foreground shrink-0" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+<span class="truncate text-secondary-foreground">Why this PR exists</span>
+</a>
+</div>
+<div class="flex items-center gap-2 px-2 py-[5px] rounded-md hover:bg-secondary/60">
+<button type="button" title="Mark reviewed" aria-label="Mark reviewed" aria-pressed="false" disabled="" class="-m-2 inline-flex shrink-0 items-center justify-center p-2 cursor-not-allowed opacity-50 text-muted-foreground/50 hover:text-muted-foreground">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-circle" viewBox="0 0 16 16" width="13" height="13" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+</button>
+<a href="#_R_0_-map" class="flex items-center gap-2 min-w-0 flex-1">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-git-branch text-muted-foreground shrink-0" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+<span class="truncate text-secondary-foreground">Model map</span>
+</a>
+</div>
+</div>
+<div class="mb-4">
+<div class="text-[11px] uppercase tracking-wide text-muted-foreground mb-1.5 px-2">Models</div>
+<div class="flex items-center gap-2 px-2 py-[5px] rounded-md hover:bg-secondary/60">
+<button type="button" title="Mark reviewed" aria-label="Mark reviewed" aria-pressed="false" disabled="" class="-m-2 inline-flex shrink-0 items-center justify-center p-2 cursor-not-allowed opacity-50 text-muted-foreground/50 hover:text-muted-foreground">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-circle" viewBox="0 0 16 16" width="13" height="13" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+</button>
+<a href="#_R_0_-m-pool" class="flex items-center gap-2 min-w-0 flex-1">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-diff-added text-added shrink-0" viewBox="0 0 16 16" width="13" height="13" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+<span class="font-mono text-[12px] truncate text-added">planning_pool_item.py</span>
+</a>
+</div>
+<div class="flex items-center gap-2 px-2 py-[5px] rounded-md hover:bg-secondary/60">
+<button type="button" title="Mark reviewed" aria-label="Mark reviewed" aria-pressed="false" disabled="" class="-m-2 inline-flex shrink-0 items-center justify-center p-2 cursor-not-allowed opacity-50 text-muted-foreground/50 hover:text-muted-foreground">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-circle" viewBox="0 0 16 16" width="13" height="13" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+</button>
+<a href="#_R_0_-m-alloc" class="flex items-center gap-2 min-w-0 flex-1">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-diff-modified text-modified shrink-0" viewBox="0 0 16 16" width="13" height="13" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+<span class="font-mono text-[12px] truncate text-modified">planning_allocation.py</span>
+</a>
+</div>
+<div class="flex items-center gap-2 px-2 py-[5px] rounded-md hover:bg-secondary/60">
+<button type="button" title="Mark reviewed" aria-label="Mark reviewed" aria-pressed="false" disabled="" class="-m-2 inline-flex shrink-0 items-center justify-center p-2 cursor-not-allowed opacity-50 text-muted-foreground/50 hover:text-muted-foreground">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-circle" viewBox="0 0 16 16" width="13" height="13" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+</button>
+<a href="#_R_0_-m-slot" class="flex items-center gap-2 min-w-0 flex-1">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-diff-modified text-modified shrink-0" viewBox="0 0 16 16" width="13" height="13" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+<span class="font-mono text-[12px] truncate text-modified">planning_slot.py</span>
+</a>
+</div>
+<div class="flex items-center gap-2 px-2 py-[5px] rounded-md hover:bg-secondary/60">
+<button type="button" title="Mark reviewed" aria-label="Mark reviewed" aria-pressed="false" disabled="" class="-m-2 inline-flex shrink-0 items-center justify-center p-2 cursor-not-allowed opacity-50 text-muted-foreground/50 hover:text-muted-foreground">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-circle" viewBox="0 0 16 16" width="13" height="13" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+</button>
+<a href="#_R_0_-m-project" class="flex items-center gap-2 min-w-0 flex-1">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-diff-modified text-modified shrink-0" viewBox="0 0 16 16" width="13" height="13" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+<span class="font-mono text-[12px] truncate text-modified">project_project.py</span>
+</a>
+</div>
+</div>
+<div class="mb-4">
+<div class="text-[11px] uppercase tracking-wide text-muted-foreground mb-1.5 px-2">Surface</div>
+<div class="flex items-center gap-2 px-2 py-[5px] rounded-md hover:bg-secondary/60">
+<button type="button" title="Mark reviewed" aria-label="Mark reviewed" aria-pressed="false" disabled="" class="-m-2 inline-flex shrink-0 items-center justify-center p-2 cursor-not-allowed opacity-50 text-muted-foreground/50 hover:text-muted-foreground">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-circle" viewBox="0 0 16 16" width="13" height="13" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+</button>
+<a href="#_R_0_-views" class="flex items-center gap-2 min-w-0 flex-1">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-table text-muted-foreground shrink-0" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+<span class="truncate text-secondary-foreground">Views &amp; intent</span>
+</a>
+<span class="shrink-0 text-[10.5px] text-muted-foreground tabular-nums">0/2 files viewed</span>
+</div>
+<div class="flex items-center gap-2 px-2 py-[5px] rounded-md hover:bg-secondary/60">
+<button type="button" title="Mark reviewed" aria-label="Mark reviewed" aria-pressed="false" disabled="" class="-m-2 inline-flex shrink-0 items-center justify-center p-2 cursor-not-allowed opacity-50 text-muted-foreground/50 hover:text-muted-foreground">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-circle" viewBox="0 0 16 16" width="13" height="13" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+</button>
+<a href="#_R_0_-wizards" class="flex items-center gap-2 min-w-0 flex-1">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-gear text-muted-foreground shrink-0" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+<span class="truncate text-secondary-foreground">Wizards</span>
+</a>
+</div>
+<div class="flex items-center gap-2 px-2 py-[5px] rounded-md hover:bg-secondary/60">
+<button type="button" title="Mark reviewed" aria-label="Mark reviewed" aria-pressed="false" disabled="" class="-m-2 inline-flex shrink-0 items-center justify-center p-2 cursor-not-allowed opacity-50 text-muted-foreground/50 hover:text-muted-foreground">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-circle" viewBox="0 0 16 16" width="13" height="13" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+</button>
+<a href="#_R_0_-security" class="flex items-center gap-2 min-w-0 flex-1">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-shield-lock text-muted-foreground shrink-0" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+<span class="truncate text-secondary-foreground">Security</span>
+</a>
+</div>
+</div>
+<div class="mb-4">
+<div class="text-[11px] uppercase tracking-wide text-muted-foreground mb-1.5 px-2">Quality</div>
+<div class="flex items-center gap-2 px-2 py-[5px] rounded-md hover:bg-secondary/60">
+<button type="button" title="Mark reviewed" aria-label="Mark reviewed" aria-pressed="false" disabled="" class="-m-2 inline-flex shrink-0 items-center justify-center p-2 cursor-not-allowed opacity-50 text-muted-foreground/50 hover:text-muted-foreground">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-circle" viewBox="0 0 16 16" width="13" height="13" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+</button>
+<a href="#_R_0_-tests" class="flex items-center gap-2 min-w-0 flex-1">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-beaker text-muted-foreground shrink-0" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+<span class="truncate text-secondary-foreground">Tests</span>
+</a>
+</div>
+<div class="flex items-center gap-2 px-2 py-[5px] rounded-md hover:bg-secondary/60">
+<button type="button" title="Mark reviewed" aria-label="Mark reviewed" aria-pressed="false" disabled="" class="-m-2 inline-flex shrink-0 items-center justify-center p-2 cursor-not-allowed opacity-50 text-muted-foreground/50 hover:text-muted-foreground">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-circle" viewBox="0 0 16 16" width="13" height="13" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+</button>
+<a href="#_R_0_-i18n" class="flex items-center gap-2 min-w-0 flex-1">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-globe text-muted-foreground shrink-0" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+<span class="truncate text-secondary-foreground">Translations</span>
+</a>
+</div>
+</div>
+<div class="mb-4">
+<div class="text-[11px] uppercase tracking-wide text-muted-foreground mb-1.5 px-2">Deep dive</div>
+<div class="flex items-center gap-2 px-2 py-[5px] rounded-md hover:bg-secondary/60">
+<button type="button" title="Mark reviewed" aria-label="Mark reviewed" aria-pressed="false" disabled="" class="-m-2 inline-flex shrink-0 items-center justify-center p-2 cursor-not-allowed opacity-50 text-muted-foreground/50 hover:text-muted-foreground">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-circle" viewBox="0 0 16 16" width="13" height="13" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+</button>
+<a href="#_R_0_-patterns" class="flex items-center gap-2 min-w-0 flex-1">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-light-bulb text-muted-foreground shrink-0" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+<span class="truncate text-secondary-foreground">Patterns</span>
+</a>
+</div>
+<div class="flex items-center gap-2 px-2 py-[5px] rounded-md hover:bg-secondary/60">
+<button type="button" title="Mark reviewed" aria-label="Mark reviewed" aria-pressed="false" disabled="" class="-m-2 inline-flex shrink-0 items-center justify-center p-2 cursor-not-allowed opacity-50 text-muted-foreground/50 hover:text-muted-foreground">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-circle" viewBox="0 0 16 16" width="13" height="13" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+</button>
+<a href="#_R_0_-files" class="flex items-center gap-2 min-w-0 flex-1">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-file-diff text-muted-foreground shrink-0" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+<span class="truncate text-secondary-foreground">Files changed</span>
+</a>
+<span class="shrink-0 text-[10.5px] text-muted-foreground tabular-nums">0/13 files viewed</span>
+</div>
+</div>
+</nav>
+</div>
+</aside>
+<main class="min-w-0 flex-1 max-w-[960px] py-8 pb-28 @min-[768px]:pb-8">
+<header class="mb-10">
+<div class="flex items-center flex-wrap gap-2 mb-2">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-git-pull-request text-open" viewBox="0 0 16 16" width="18" height="18" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+<h1 class="text-page font-semibold tracking-[-0.025em]">Add live planning pool items<!-- --> <a href="https://github.com/acme-co/planning-suite/pull/96" target="_blank" rel="noreferrer" class="text-muted-foreground font-normal hover:text-primary">#<!-- -->96</a>
+</h1>
+</div>
+<div class="flex items-center flex-wrap gap-2 text-[13px] text-muted-foreground">
+<span class="inline-flex items-center gap-1 rounded-full border px-3 py-[3px] text-[12px] font-medium bg-open text-primary-foreground border-open">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-git-pull-request" viewBox="0 0 16 16" width="13" height="13" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>Open</span>
+<span>
+<b class="text-secondary-foreground">octocat</b> <!-- -->wants to merge 3 commits into dev from feature/59-shared-pool-remaining-to-schedule</span>
+</div>
+<div class="flex items-center flex-wrap gap-x-4 gap-y-2 mt-3 text-[12.5px] text-muted-foreground">
+<span class="inline-flex items-center gap-1.5">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-file-diff" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>13 files changed</span>
+<span class="font-mono">
+<span class="text-added">+<!-- -->147</span> <span class="text-removed">−<!-- -->13</span>
+</span>
+<span class="inline-flex items-center gap-1.5">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-git-commit" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>pinned at<!-- --> <span class="font-mono text-accent-muted">9f3c2ad41b</span>
+</span>
+<span class="inline-flex items-center gap-1.5 text-[11px] border rounded-md px-[7px] py-[2px] whitespace-nowrap text-secondary-foreground bg-secondary border-border">module<!-- -->=<!-- -->acme_planning</span>
+<span class="inline-flex items-center gap-1.5 text-[11px] border rounded-md px-[7px] py-[2px] whitespace-nowrap text-secondary-foreground bg-secondary border-border">adr<!-- -->=<!-- -->0008</span>
+<span class="inline-flex items-center gap-1.5 text-[11px] border rounded-md px-[7px] py-[2px] whitespace-nowrap text-secondary-foreground bg-secondary border-border">issue<!-- -->=<!-- -->59</span>
+<span class="inline-flex items-center gap-1.5 text-[11px] border rounded-md px-[7px] py-[2px] whitespace-nowrap text-done bg-done/12 border-done/32">preset: <!-- -->odoo</span>
+</div>
+</header>
+<div class="my-4 border rounded-lg px-4 py-3 flex gap-3 border-modified/50 bg-modified/10 text-secondary-foreground">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-alert text-modified mt-[2px] shrink-0" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+<div class="min-w-0 flex-1">
+<div class="font-semibold text-foreground text-[13.5px]">head moved by 2 commits</div>
+<div class="text-[13px] leading-relaxed mt-1">The walkthrough was written against the pinned commit. Later commits are not described here.</div>
+</div>
+</div>
+<div class="sections-rail mt-10">
+<section id="_R_0_-overview" data-balade-section="overview" class="mb-16">
+<div class="section-head flex items-center flex-wrap gap-2.5 mb-5">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-list-unordered text-muted-foreground shrink-0" viewBox="0 0 16 16" width="18" height="18" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+<h2 class="text-section font-semibold tracking-[-0.02em]">Overview</h2>
+<span class="ml-auto flex items-center gap-3">
+</span>
+</div>
+<div class="section-body">
+</div>
+</section>
+<section id="_R_0_-mental-model" data-balade-section="mental-model" class="mb-16">
+<div class="section-head flex items-center flex-wrap gap-2.5 mb-5">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-git-compare text-muted-foreground shrink-0" viewBox="0 0 16 16" width="18" height="18" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+<h2 class="text-section font-semibold tracking-[-0.02em]">Why this PR exists</h2>
+<span class="ml-auto flex items-center gap-3">
+</span>
+</div>
+<div class="section-body">
+</div>
+</section>
+<section id="_R_0_-map" data-balade-section="map" class="mb-16">
+<div class="section-head flex items-center flex-wrap gap-2.5 mb-5">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-git-branch text-muted-foreground shrink-0" viewBox="0 0 16 16" width="18" height="18" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+<h2 class="text-section font-semibold tracking-[-0.02em]">Model map</h2>
+<span class="ml-auto flex items-center gap-3">
+</span>
+</div>
+<div class="section-body">
+</div>
+</section>
+<section id="_R_0_-m-pool" data-balade-section="m-pool" class="mb-16">
+<div class="section-head flex items-center flex-wrap gap-2.5 mb-5">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-file-added text-muted-foreground shrink-0" viewBox="0 0 16 16" width="18" height="18" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+<h2 class="text-section font-semibold tracking-[-0.02em]">planning.pool.item</h2>
+<span class="inline-flex items-center gap-1.5 text-[11px] border rounded-md px-[7px] py-[2px] whitespace-nowrap text-added bg-added/12 border-added/32">new model</span>
+<span class="font-mono text-[12px] text-muted-foreground truncate">addons/acme_planning/models/planning_pool_item.py</span>
+<span class="ml-auto flex items-center gap-3">
+</span>
+</div>
+<div class="section-body">
+</div>
+</section>
+<section id="_R_0_-m-alloc" data-balade-section="m-alloc" class="mb-16">
+<div class="section-head flex items-center flex-wrap gap-2.5 mb-5">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-file-diff text-muted-foreground shrink-0" viewBox="0 0 16 16" width="18" height="18" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+<h2 class="text-section font-semibold tracking-[-0.02em]">planning.allocation</h2>
+<span class="inline-flex items-center gap-1.5 text-[11px] border rounded-md px-[7px] py-[2px] whitespace-nowrap text-modified bg-modified/12 border-modified/32">modified</span>
+<span class="font-mono text-[12px] text-muted-foreground truncate">addons/acme_planning/models/planning_allocation.py</span>
+<span class="ml-auto flex items-center gap-3">
+</span>
+</div>
+<div class="section-body">
+</div>
+</section>
+<section id="_R_0_-m-slot" data-balade-section="m-slot" class="mb-16">
+<div class="section-head flex items-center flex-wrap gap-2.5 mb-5">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-file-diff text-muted-foreground shrink-0" viewBox="0 0 16 16" width="18" height="18" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+<h2 class="text-section font-semibold tracking-[-0.02em]">planning.slot</h2>
+<span class="inline-flex items-center gap-1.5 text-[11px] border rounded-md px-[7px] py-[2px] whitespace-nowrap text-modified bg-modified/12 border-modified/32">modified</span>
+<span class="font-mono text-[12px] text-muted-foreground truncate">addons/acme_planning/models/planning_slot.py</span>
+<span class="ml-auto flex items-center gap-3">
+</span>
+</div>
+<div class="section-body">
+</div>
+</section>
+<section id="_R_0_-m-project" data-balade-section="m-project" class="mb-16">
+<div class="section-head flex items-center flex-wrap gap-2.5 mb-5">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-file-diff text-muted-foreground shrink-0" viewBox="0 0 16 16" width="18" height="18" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+<h2 class="text-section font-semibold tracking-[-0.02em]">project.project</h2>
+<span class="inline-flex items-center gap-1.5 text-[11px] border rounded-md px-[7px] py-[2px] whitespace-nowrap text-modified bg-modified/12 border-modified/32">modified</span>
+<span class="font-mono text-[12px] text-muted-foreground truncate">addons/acme_planning/models/project_project.py</span>
+<span class="ml-auto flex items-center gap-3">
+</span>
+</div>
+<div class="section-body">
+</div>
+</section>
+<section id="_R_0_-views" data-balade-section="views" class="mb-16">
+<div class="section-head flex items-center flex-wrap gap-2.5 mb-5">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-table text-muted-foreground shrink-0" viewBox="0 0 16 16" width="18" height="18" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+<h2 class="text-section font-semibold tracking-[-0.02em]">Views &amp; their intent</h2>
+<span class="ml-auto flex items-center gap-3">
+<span class="text-[11.5px] text-muted-foreground tabular-nums">0/2 files viewed</span>
+</span>
+</div>
+<div class="section-body">
+</div>
+</section>
+<section id="_R_0_-wizards" data-balade-section="wizards" class="mb-16">
+<div class="section-head flex items-center flex-wrap gap-2.5 mb-5">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-gear text-muted-foreground shrink-0" viewBox="0 0 16 16" width="18" height="18" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+<h2 class="text-section font-semibold tracking-[-0.02em]">Wizards</h2>
+<span class="ml-auto flex items-center gap-3">
+</span>
+</div>
+<div class="section-body">
+</div>
+</section>
+<section id="_R_0_-security" data-balade-section="security" class="mb-16">
+<div class="section-head flex items-center flex-wrap gap-2.5 mb-5">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-shield-lock text-muted-foreground shrink-0" viewBox="0 0 16 16" width="18" height="18" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+<h2 class="text-section font-semibold tracking-[-0.02em]">Security linked to the model</h2>
+<span class="ml-auto flex items-center gap-3">
+</span>
+</div>
+<div class="section-body">
+</div>
+</section>
+<section id="_R_0_-tests" data-balade-section="tests" class="mb-16">
+<div class="section-head flex items-center flex-wrap gap-2.5 mb-5">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-beaker text-muted-foreground shrink-0" viewBox="0 0 16 16" width="18" height="18" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+<h2 class="text-section font-semibold tracking-[-0.02em]">Tests — what they prove</h2>
+<span class="font-mono text-[12px] text-muted-foreground truncate">addons/acme_planning/tests/test_planning_pool_item.py</span>
+<span class="ml-auto flex items-center gap-3">
+</span>
+</div>
+<div class="section-body">
+</div>
+</section>
+<section id="_R_0_-i18n" data-balade-section="i18n" class="mb-16">
+<div class="section-head flex items-center flex-wrap gap-2.5 mb-5">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-globe text-muted-foreground shrink-0" viewBox="0 0 16 16" width="18" height="18" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+<h2 class="text-section font-semibold tracking-[-0.02em]">Translations</h2>
+<span class="ml-auto flex items-center gap-3">
+</span>
+</div>
+<div class="section-body">
+</div>
+</section>
+<section id="_R_0_-patterns" data-balade-section="patterns" class="mb-16">
+<div class="section-head flex items-center flex-wrap gap-2.5 mb-5">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-light-bulb text-muted-foreground shrink-0" viewBox="0 0 16 16" width="18" height="18" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+<h2 class="text-section font-semibold tracking-[-0.02em]">Patterns worth stealing</h2>
+<span class="ml-auto flex items-center gap-3">
+</span>
+</div>
+<div class="section-body">
+</div>
+</section>
+<section id="_R_0_-files" data-balade-section="files" class="mb-16">
+<div class="section-head flex items-center flex-wrap gap-2.5 mb-5">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-file-diff text-muted-foreground shrink-0" viewBox="0 0 16 16" width="18" height="18" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>
+<h2 class="text-section font-semibold tracking-[-0.02em]">Files changed</h2>
+<span class="ml-auto flex items-center gap-3">
+<span class="text-[11.5px] text-muted-foreground tabular-nums">0/13 files viewed</span>
+</span>
+</div>
+<div class="section-body">
+</div>
+</section>
+</div>
+<footer class="border-t border-border pt-4 text-[12.5px] text-muted-foreground flex items-center gap-3 flex-wrap">
+<span class="font-mono">walkthroughs/pr-96-shared-pool.md</span>
+<span>·</span>
+<span>Read-only artifact.</span>
+</footer>
+</main>
+</div>
+<div class="sticky bottom-0 z-40 border-t border-border bg-background @min-[768px]:hidden" data-section-bar="true">
+<span class="block h-[3px] rounded-full bg-secondary overflow-hidden absolute inset-x-0 -top-px rounded-none" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="14">
+<span class="block h-full rounded-full transition-[width] duration-200 bg-primary" style="width:0%">
+</span>
+</span>
+<div class="flex items-center gap-3 px-3 pt-2 pb-[max(8px,env(safe-area-inset-bottom))]">
+<button type="button" aria-expanded="false" class="inline-flex min-h-11 flex-1 items-center gap-2.5 rounded-md px-2 text-[13px] text-secondary-foreground cursor-pointer hover:text-foreground">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-list-unordered shrink-0" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>Sections<span class="tabular-nums text-muted-foreground">0<!-- -->/<!-- -->14</span>
+</button>
+<button type="button" class="inline-flex min-h-11 items-center gap-2 rounded-md border border-border px-3 text-[13px] text-secondary-foreground cursor-pointer hover:border-primary hover:text-foreground disabled:opacity-40 disabled:hover:border-border disabled:cursor-default">
+<svg data-component="Octicon" aria-hidden="true" focusable="false" class="octicon octicon-arrow-right" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align:text-bottom">
+</svg>Next unreviewed</button>
+</div>
+</div>
+</div>

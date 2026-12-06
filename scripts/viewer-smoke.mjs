@@ -167,6 +167,42 @@ try {
   await page.waitForFunction(() => document.getElementById("scroll-root").scrollTop > 0);
   assert.deepEqual(await hostState(), before);
 
+  // Parts take a host's classes from its own Tailwind build. A class the viewer's
+  // stylesheet also defines resolves to the viewer's rule and tokens; any other
+  // comes from the host's build, unopposed once tailwind-merge removed the default.
+  const parts = page.locator("#parts");
+  assert.equal(await parts.locator("h1, header").count(), 0);
+  assert.ok(await parts.getByText("head moved by 2 commits", { exact: false }).count());
+  const style = (locator, property) =>
+    locator.evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property);
+  const stats = parts.locator("article > div").first();
+  assert.equal(await stats.getAttribute("class").then((value) => value.includes("mt-3")), false);
+  assert.equal(await style(stats, "margin-top"), "0px");
+  assert.equal(await style(stats, "color"), "rgb(82, 121, 255)", "viewer token, not the host's");
+  assert.equal(await style(parts.locator(".sections-rail"), "margin-top"), "16px");
+  assert.equal(
+    await style(parts.locator(".balade-viewer"), "background-color"),
+    "rgb(12, 12, 13)",
+    "the root's own rule, not a utility",
+  );
+  const [navBox, articleBox] = await Promise.all([
+    parts.locator("nav").first().boundingBox(),
+    parts.locator("article").boundingBox(),
+  ]);
+  assert.ok(navBox && articleBox && navBox.x > articleBox.x, "the host's row order");
+  const layoutPadding = (id) =>
+    style(
+      page.locator(`#${id} .balade-viewer > div:not(.balade-overlay-viewport)`).first(),
+      "padding-left",
+    );
+  assert.equal(await layoutPadding("flush"), "0px");
+  assert.equal(
+    await layoutPadding("narrow-only"),
+    "24px",
+    "a variant stays without its own override",
+  );
+  assert.equal(await layoutPadding("first"), "24px");
+
   const first = page.locator("#first");
   await first.locator('[data-balade-section="evidence"] .file-head button').first().click();
   assert.equal(await first.locator("script, img, image").count(), 0);
