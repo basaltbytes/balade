@@ -1,5 +1,13 @@
 # balade
 
+## 0.22.0
+
+### Patch Changes
+
+- Updated dependencies [8114446]
+  - @balade/viewer@0.22.0
+  - @balade/core@0.22.0
+
 ## 0.21.0
 
 ### Minor Changes

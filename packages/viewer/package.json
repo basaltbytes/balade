@@ -1,6 +1,6 @@
 {
   "name": "@balade/viewer",
-  "version": "0.21.0",
+  "version": "0.22.0",
   "description": "The balade walkthrough viewer as a React component, for applications that render compiled walkthrough payloads.",
   "keywords": [
     "balade",
