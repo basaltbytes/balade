@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { Effect, Schema } from "effect";
+import { Effect, Result, Schema } from "effect";
 import { afterAll, beforeAll, describe, expect, it } from "@effect/vitest";
 import { loadWalkthrough } from "../src/walkthrough/pipeline.js";
 import {
@@ -8,6 +8,7 @@ import {
   ReviewState as ReviewStateSchema,
 } from "../src/contract/schema.js";
 import type { Payload, ReviewState } from "../src/contract/types.js";
+import { fileContents } from "../src/contract/content.js";
 import { decodePayload, PAYLOAD_FORMAT } from "../src/contract/payload.js";
 import { provideLive } from "./support/effect.js";
 import { createFixtureRepo, type FixtureRepo } from "./support/repo.js";
@@ -44,10 +45,10 @@ describe("the payload schemas", () => {
 
   it.effect("identifies unsupported formats before reading their version-specific shape", () =>
     Effect.gen(function* () {
-      expect(yield* Effect.flip(decodePayload({ format: 2 }))).toMatchObject({
+      expect(yield* Effect.flip(decodePayload({ format: 3 }))).toMatchObject({
         _tag: "PayloadFormatUnsupported",
-        format: 2,
-        message: expect.stringContaining("Recompile"),
+        format: 3,
+        message: expect.stringContaining("reads formats 1 and 2"),
       });
       expect(yield* Effect.flip(decodePayload({}))).toMatchObject({ _tag: "PayloadInvalid" });
       for (const format of [Number.MAX_SAFE_INTEGER + 1, 1.5, Infinity, "2", null]) {
@@ -58,6 +59,27 @@ describe("the payload schemas", () => {
       expect(yield* Effect.flip(decodePayload({ ...payload, extra: true }))).toMatchObject({
         _tag: "PayloadInvalid",
       });
+    }),
+  );
+
+  it.effect("still reads a format 1 payload, and its stored base content", () =>
+    Effect.gen(function* () {
+      /* What balade 0.20 wrote: both sides of every text file. */
+      const files = payload.files.map((entry) => {
+        if (entry.diff === null || !("newContent" in entry.diff)) return entry;
+        const sides = Result.getOrThrow(fileContents(entry.status, entry.diff));
+        const oldContent = entry.status === "M" ? `${sides.old}stored, not rebuilt\n` : sides.old;
+        return { ...entry, diff: { ...entry.diff, oldContent } };
+      });
+      const decoded = yield* decodePayload(
+        JSON.parse(JSON.stringify({ ...payload, format: 1, files })),
+      );
+      expect(decoded.format).toBe(1);
+      const modified = decoded.files.find((entry) => entry.status === "M" && entry.diff !== null);
+      if (modified?.diff == null) throw new Error("no modified text file");
+      expect(Result.getOrThrow(fileContents(modified.status, modified.diff)).old).toMatch(
+        /stored, not rebuilt\n$/,
+      );
     }),
   );
 

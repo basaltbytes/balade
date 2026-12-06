@@ -96,7 +96,7 @@ try {
   assert.deepEqual(await hostState(), before);
   assert.equal(
     await page.locator("#unsupported [role=alert]").textContent(),
-    "Ce format de parcours n’est pas pris en charge. Recompilez le parcours.",
+    "Ce format de balade n’est pas pris en charge. Recompilez la balade, ou mettez à jour l’application qui l’affiche.",
   );
   assert.ok(await page.locator("#invalid-url [role=alert]").count());
   const ids = await page

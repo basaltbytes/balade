@@ -16,6 +16,7 @@ import {
   runBuild as runBuildEffect,
   type BuildOptions,
 } from "../src/commands/build/pipeline.js";
+import { statsReport, type PayloadStats } from "../src/commands/build/stats.js";
 import type { Payload } from "../src/contract/types.js";
 import { provideLive } from "./support/effect.js";
 import { createFixtureRepo, type FixtureRepo } from "./support/repo.js";
@@ -91,8 +92,8 @@ describe("build", () => {
 
       const html = readFileSync(result.file, "utf8");
       const payload = bakedPayload(html);
-      expect(result.changedFileCount).toBe(payload.files.length);
-      expect(result.changedFileCount).toBeGreaterThan(0);
+      expect(result.stats.files.count).toBe(payload.files.length);
+      expect(result.stats.files.count).toBeGreaterThan(0);
       expect(payload.walkthrough).toBe(1);
       expect(payload.title).toBe("Add live planning pool items");
       expect(payload.sourcePath).toBe("walkthroughs/valid.md");
@@ -120,15 +121,95 @@ describe("build", () => {
   );
 
   it("states how many changed files the export discloses", () => {
+    const stats = (count: number, withContent: number): PayloadStats => ({
+      bytes: 0,
+      files: { count, withContent, bytes: 0 },
+      sectionBytes: 0,
+      largest: [],
+    });
     /* A document walkthrough has no diff: only its pinned ranges leave the repository. */
-    expect(exportContentsMessage(0)).toBe("contains only the code ranges the walkthrough pins");
-    expect(exportContentsMessage(1)).toBe(
+    expect(exportContentsMessage(stats(0, 0))).toBe(
+      "contains only the code ranges the walkthrough pins",
+    );
+    expect(exportContentsMessage(stats(1, 1))).toBe(
       "contains the full contents of all 1 changed file at both revisions",
     );
-    expect(exportContentsMessage(12)).toBe(
+    expect(exportContentsMessage(stats(12, 12))).toBe(
       "contains the full contents of all 12 changed files at both revisions",
     );
+    expect(exportContentsMessage(stats(12, 9))).toBe(
+      "contains the full contents of 9 of the 12 changed files at both revisions, and the diffs of the others",
+    );
+    expect(exportContentsMessage(stats(12, 0))).toBe(
+      "contains the diffs of the 12 changed files, not their contents",
+    );
   });
+
+  it.effect("reports the payload's size and its largest changed files", () =>
+    Effect.gen(function* () {
+      const result = yield* runBuild({
+        cwd: repo.dir,
+        paths: ["walkthroughs/valid.md"],
+        out: "walkthroughs/stats.json",
+        format: "json",
+        useGh: false,
+      });
+      if (result._tag !== "Built") throw new Error(`build refused: ${JSON.stringify(result)}`);
+      const json = readFileSync(result.file, "utf8");
+      const payload: Payload = JSON.parse(json);
+      const { stats } = result;
+
+      expect(stats.bytes).toBe(Buffer.byteLength(json) - 1);
+      expect(stats.files.withContent).toBe(stats.files.count);
+      expect(stats.largest.map((file) => file.bytes)).toEqual(
+        stats.largest.map((file) => file.bytes).toSorted((a, b) => b - a),
+      );
+      const largest = stats.largest[0];
+      if (largest === undefined) throw new Error("no file entries");
+      const entry = payload.files.find((file) => file.path === largest.path);
+      expect(largest.bytes).toBe(Buffer.byteLength(JSON.stringify(entry)));
+
+      const report = statsReport(stats).split("\n");
+      expect(report[0]).toMatch(/^payload \d+ kB: changed files \d+ kB, sections \d+ kB/);
+      expect(report[1]).toBe("largest changed files:");
+      expect(report[2]).toContain(largest.path);
+    }),
+  );
+
+  it.effect("leaves every changed file's content out on request, and keeps the excerpts", () =>
+    Effect.gen(function* () {
+      const result = yield* runBuild({
+        cwd: repo.dir,
+        paths: ["walkthroughs/valid.md"],
+        out: "walkthroughs/referenced.json",
+        format: "json",
+        useGh: false,
+        fileContent: { _tag: "None" },
+      });
+      if (result._tag !== "Built") throw new Error(`build refused: ${JSON.stringify(result)}`);
+      const payload: Payload = JSON.parse(readFileSync(result.file, "utf8"));
+
+      expect(result.stats.files.withContent).toBe(0);
+      expect(exportContentsMessage(result.stats)).toBe(
+        "contains the diffs of the 8 changed files, not their contents",
+      );
+      for (const entry of payload.files) {
+        if (entry.diff === null) continue;
+        expect(entry.diff).toEqual({
+          unified: expect.any(String),
+          contentOmitted: "referenced",
+          oldBlob: entry.status === "A" ? null : expect.stringMatching(/^[0-9a-f]{40}$/),
+          newBlob: entry.status === "D" ? null : expect.stringMatching(/^[0-9a-f]{40}$/),
+        });
+      }
+      /* The walkthrough's own excerpts stay inline: they are its text. */
+      const code = payload.sections.flatMap((section) =>
+        section.blocks.filter((block) => block.b === "code"),
+      );
+      expect(code.length).toBeGreaterThan(0);
+      expect(code.every((block) => block.lines.length > 0)).toBe(true);
+    }),
+  );
 
   it.effect("names no file but itself", () =>
     Effect.gen(function* () {

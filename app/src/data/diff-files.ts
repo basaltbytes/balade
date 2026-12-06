@@ -2,8 +2,9 @@
    file entries or a host's own list of changed files. Pure and free of React. */
 
 import { Result, Schema } from "effect";
+import { fileContents } from "../../../src/contract/content";
 import { langOf } from "../../../src/contract/lang";
-import type { FileEntry } from "../contract";
+import type { ContentOmission, FileEntry } from "../contract";
 
 const Count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 
@@ -36,12 +37,20 @@ export const DiffFile = Schema.Struct({
 export type DiffPatch = typeof DiffPatch.Type;
 export type DiffFile = typeof DiffFile.Type;
 
+/** What a row's diff is drawn from besides its hunks. */
+export type RowContent =
+  /** The whole file at both sides, `null` where it does not exist: the lines around a hunk can be expanded. */
+  | { readonly _tag: "Whole"; readonly old: string | null; readonly new: string | null }
+  /** A host's patch alone: the hunks, with nothing around them to expand or explain. */
+  | { readonly _tag: "Patch" }
+  /** A payload entry without its whole content: the hunks, and why there is nothing more. */
+  | { readonly _tag: "LeftOut"; readonly reason: ContentOmission | "unreadable" };
+
 export type RowPatch =
   | {
       readonly kind: "text";
       readonly unified: string;
-      readonly oldContent: string | null;
-      readonly newContent: string | null;
+      readonly content: RowContent;
       readonly truncated: boolean;
     }
   | { readonly kind: "binary" }
@@ -59,6 +68,20 @@ export interface DiffRow {
   readonly generated: boolean;
 }
 
+/**
+ * A payload entry's whole content, its base rebuilt from the pin content and
+ * the hunks when the payload leaves it out.
+ */
+function contentOfEntry(status: FileEntry["status"], diff: NonNullable<FileEntry["diff"]>) {
+  return Result.match(fileContents(status, diff), {
+    onSuccess: (sides): RowContent => ({ _tag: "Whole", old: sides.old, new: sides.new }),
+    onFailure: (error): RowContent => ({
+      _tag: "LeftOut",
+      reason: error._tag === "ContentNotInPayload" ? error.reason : "unreadable",
+    }),
+  });
+}
+
 export function rowOfEntry(entry: FileEntry): DiffRow {
   return {
     path: entry.path,
@@ -73,12 +96,14 @@ export function rowOfEntry(entry: FileEntry): DiffRow {
         : {
             kind: "text",
             unified: entry.diff.unified,
-            oldContent: entry.diff.oldContent,
-            newContent: entry.diff.newContent,
+            content: contentOfEntry(entry.status, entry.diff),
             truncated: false,
           },
     test: false,
-    generated: false,
+    generated:
+      entry.diff !== null &&
+      "contentOmitted" in entry.diff &&
+      entry.diff.contentOmitted === "generated",
   };
 }
 
@@ -97,8 +122,7 @@ function rowOfFile(file: DiffFile): DiffRow {
         ? {
             kind: "text",
             unified: file.patch.text,
-            oldContent: null,
-            newContent: null,
+            content: { _tag: "Patch" },
             truncated: file.patch.truncated === true,
           }
         : file.patch,

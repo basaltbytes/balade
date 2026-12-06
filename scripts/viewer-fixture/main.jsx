@@ -242,7 +242,7 @@ function Fixture() {
         />
       </div>
       <div id="unsupported">
-        <WalkthroughView payload={{ format: 2, lang: "fr" }} />
+        <WalkthroughView payload={{ format: 3, lang: "fr" }} />
       </div>
       <div id="invalid-url">
         <WalkthroughView

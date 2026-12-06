@@ -3,7 +3,10 @@
    diff the app hands it and check the counts come back. */
 
 import { DiffFile } from "@git-diff-view/react";
+import { Result } from "effect";
 import { describe, expect, it } from "vitest";
+import { fileContents } from "../../../src/contract/content";
+import type { FileEntry } from "../contract";
 import { pr96 } from "../fixtures/pr96";
 import { codeExcerptHunk, normalizeUnified } from "./diff";
 
@@ -22,14 +25,21 @@ const parse = (
   return file;
 };
 
+/* The fixture is a format 1 payload: every entry carries both sides. */
+const sidesOf = (entry: FileEntry) =>
+  entry.diff === null
+    ? { old: null, new: null }
+    : Result.getOrThrow(fileContents(entry.status, entry.diff));
+
 describe("the fixture's diffs, through the real parser", () => {
   for (const entry of pr96.files) {
     if (!entry.diff) continue;
     it(`parses ${entry.path} and recovers +${entry.additions} −${entry.deletions}`, () => {
+      const sides = sidesOf(entry);
       const file = parse(
         normalizeUnified(entry.diff!.unified, entry.path, entry.oldPath),
-        entry.diff!.oldContent,
-        entry.diff!.newContent,
+        sides.old,
+        sides.new,
         entry.lang,
       );
       expect(file.additionLength).toBe(entry.additions);
@@ -40,10 +50,11 @@ describe("the fixture's diffs, through the real parser", () => {
   it("keeps expand-context available where both sides exist", () => {
     const modified = pr96.files.find((file) => file.status === "M" && file.diff !== null);
     expect(modified).toBeDefined();
+    const sides = sidesOf(modified!);
     const file = parse(
       normalizeUnified(modified!.diff!.unified, modified!.path),
-      modified!.diff!.oldContent,
-      modified!.diff!.newContent,
+      sides.old,
+      sides.new,
       modified!.lang,
     );
     expect(file.getExpandEnabled()).toBe(true);

@@ -15,6 +15,7 @@ export type Lang = typeof Contract.Lang.Type;
 
 export type FileStatus = typeof Contract.FileStatus.Type;
 export type FileDiff = typeof Contract.FileDiff.Type;
+export type ContentOmission = typeof Contract.ContentOmission.Type;
 export type FileEntry = typeof Contract.FileEntry.Type;
 export type FileGroup = typeof Contract.FileGroup.Type;
 export type NavNode = typeof Contract.NavNode.Type;

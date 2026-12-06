@@ -91,6 +91,8 @@ export interface Strings {
     unchanged: string;
     test: string;
     generated: string;
+    /** Why a file shows its changed lines without the lines around them. */
+    contentLeftOut: Record<"generated" | "large" | "referenced" | "unreadable", string>;
     open: (path: string) => string;
     unreadable: string;
   };
@@ -128,7 +130,8 @@ export interface Strings {
 const en: Strings = {
   loading: "Loading the walkthrough…",
   loadFailed: "The walkthrough could not be loaded.",
-  payloadFormatUnsupported: "This walkthrough format is not supported. Recompile the walkthrough.",
+  payloadFormatUnsupported:
+    "This walkthrough format is not supported. Recompile the walkthrough, or update the app that shows it.",
   payloadUnreadable: "The walkthrough data does not match the format this app reads.",
   payloadFetchFailed: "The walkthrough could not be fetched from the CLI.",
   payloadLocationInvalid: "The walkthrough link contains an invalid path.",
@@ -212,6 +215,16 @@ const en: Strings = {
     unchanged: "No content changes.",
     test: "test",
     generated: "generated",
+    contentLeftOut: {
+      generated:
+        "Generated file: the walkthrough holds only its changed lines, so the lines around them cannot be expanded.",
+      large:
+        "Large file: the walkthrough holds only its changed lines, so the lines around them cannot be expanded.",
+      referenced:
+        "The walkthrough holds only this file's changed lines, so the lines around them cannot be expanded.",
+      unreadable:
+        "This file's content does not match its diff, so the lines around the changes cannot be expanded.",
+    },
     open: (path) => `Open ${path}`,
     unreadable: "The file changes do not match the format this component reads.",
   },
@@ -245,7 +258,7 @@ const fr: Strings = {
   loading: "Chargement de la balade…",
   loadFailed: "La balade n’a pas pu être chargée.",
   payloadFormatUnsupported:
-    "Ce format de parcours n’est pas pris en charge. Recompilez le parcours.",
+    "Ce format de balade n’est pas pris en charge. Recompilez la balade, ou mettez à jour l’application qui l’affiche.",
   payloadUnreadable:
     "Les données de la balade ne correspondent pas au format attendu par l’application.",
   payloadFetchFailed: "La balade n’a pas pu être récupérée auprès du CLI.",
@@ -333,6 +346,16 @@ const fr: Strings = {
     unchanged: "Aucune modification de contenu.",
     test: "test",
     generated: "généré",
+    contentLeftOut: {
+      generated:
+        "Fichier généré : la balade ne contient que ses lignes modifiées, les lignes voisines ne peuvent pas être dépliées.",
+      large:
+        "Fichier volumineux : la balade ne contient que ses lignes modifiées, les lignes voisines ne peuvent pas être dépliées.",
+      referenced:
+        "La balade ne contient que les lignes modifiées de ce fichier, les lignes voisines ne peuvent pas être dépliées.",
+      unreadable:
+        "Le contenu de ce fichier ne correspond pas à son diff, les lignes voisines des modifications ne peuvent pas être dépliées.",
+    },
     open: (path) => `Ouvrir ${path}`,
     unreadable: "Les modifications de fichiers ne correspondent pas au format lu par ce composant.",
   },

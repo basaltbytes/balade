@@ -52,13 +52,41 @@ export const MdNode = Schema.Union([
 
 export const FileStatus = Schema.Literals(["A", "M", "D", "R"]);
 
-export const FileDiff = Schema.Struct({
-  unified: Schema.String,
-  /** Full file contents at the diff base; `null` for an added file. */
-  oldContent: Schema.NullOr(Schema.String),
-  /** Full file contents at the pin; `null` for a deleted file. */
-  newContent: Schema.NullOr(Schema.String),
-});
+/** A git blob id: 40 hex digits for SHA-1, 64 for SHA-256. */
+export const BlobId = Schema.String.check(Schema.isPattern(/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/));
+
+/**
+ * Why a changed text file's content is not in the payload: `.gitattributes`
+ * marks it `linguist-generated`, it is over the build's size limit at either
+ * side, or the build left every file's content out.
+ */
+export const ContentOmission = Schema.Literals(["generated", "large", "referenced"]);
+
+/**
+ * A text file's diff. With the file's content, a reader can expand the context
+ * around a hunk; without it, the hunks are all it has.
+ */
+export const FileDiff = Schema.Union([
+  Schema.Struct({
+    unified: Schema.String,
+    /** Full file contents at the pin; `null` for a deleted file. */
+    newContent: Schema.NullOr(Schema.String),
+    /**
+     * Full file contents at the diff base; `null` for an added file. Format 1
+     * always carries it. Format 2 carries it only when the hunks applied in
+     * reverse to `newContent` do not give it back. Read it through `fileContents`.
+     */
+    oldContent: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  }),
+  Schema.Struct({
+    unified: Schema.String,
+    contentOmitted: ContentOmission,
+    /** The file's blob at the diff base; `null` for an added file. */
+    oldBlob: Schema.NullOr(BlobId),
+    /** The file's blob at the pin; `null` for a deleted file. */
+    newBlob: Schema.NullOr(BlobId),
+  }),
+]);
 
 /** One changed file of the PR, computed by the CLI at the pinned commit. */
 export const FileEntry = Schema.Struct({
@@ -382,11 +410,15 @@ export function langOfMeta(value: string | undefined): typeof Lang.Type {
   return value === "fr" ? "fr" : "en";
 }
 
-export const PAYLOAD_FORMAT = 1;
+/** The format this version writes: no `oldContent`, and some files' content may be left out. */
+export const PAYLOAD_FORMAT = 2;
+
+/** Every format this version reads. Format 1 carries both sides of every text file. */
+export const PAYLOAD_FORMATS = [1, PAYLOAD_FORMAT] as const;
 
 export const Payload = Schema.Struct({
   /** Resolved payload format, independent of the walkthrough input version. */
-  format: Schema.Literal(PAYLOAD_FORMAT),
+  format: Schema.Literals(PAYLOAD_FORMATS),
   /** Input schema version carried by the walkthrough. */
   walkthrough: Schema.Literal(1),
   title: Schema.String,

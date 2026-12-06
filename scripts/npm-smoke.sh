@@ -130,7 +130,7 @@ grep -Fqi "Not inside a git repository" "$GENERATE_STDERR"
 # and a finished call leaves nothing keeping the process alive.
 cat >"$PROJECT/consumer.ts" <<'EOF_CONSUMER'
 import { checkAnswer, checkAnswerEffect, clarificationContext, build, check, compilePayload, compilePayloadEffect, generate, liveLayer, type GenerationResult } from "balade";
-import { decodePayload, PAYLOAD_FORMAT, type Payload } from "@balade/core";
+import { decodePayload, fileContents, PAYLOAD_FORMATS, type Payload } from "@balade/core";
 import { checkAnswer as portableCheck } from "@balade/core";
 import { decodePayload as deprecatedDecode, type Payload as DeprecatedPayload } from "balade/contract";
 import { checkAnswer as deprecatedCheck } from "balade/answers";
@@ -144,7 +144,8 @@ export async function payload(repository: string, file: string, base: string, he
   await Effect.runPromise(compilePayloadEffect({ repository, file, base, head }).pipe(Effect.provide(liveLayer)));
   if (result._tag === "Compiled") {
     const decoded = await Effect.runPromise(decodePayload(result.payload));
-    const format: typeof PAYLOAD_FORMAT = decoded.format;
+    const format: (typeof PAYLOAD_FORMATS)[number] = decoded.format;
+    for (const entry of decoded.files) if (entry.diff !== null) fileContents(entry.status, entry.diff);
     const source = { _tag: "Payload", payload: decoded } as const;
     await portableCheck("Answer", source);
     await Effect.runPromise(checkAnswerEffect("Answer", source));

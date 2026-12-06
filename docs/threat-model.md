@@ -157,9 +157,13 @@ and never filesystem or exception details
 ### 5. The export bundle
 
 `balade build` inlines the app and payload into one HTML file, meant to be
-opened over `file://`. It embeds the **full contents of every changed file at
-both revisions**. The CLI reports the number of embedded files after writing the
-export, and the README names the remaining source and metadata it carries. Its
+opened over `file://`. It embeds the diff of every changed text file and, by
+default, the **full contents of every changed file at both revisions**: the pin
+side as stored text, the base side rebuilt from it and the diff. A generated
+file, a file over the size limit, and every file of a `--file-content none`
+build carry only their diff and blob ids. The CLI states how many files' full
+contents the export carries after writing it, and the README names the
+remaining source and metadata it carries. Its
 meta CSP forbids programmatic network connections; a shared file still
 discloses all of its embedded data to its recipient.
 
@@ -186,9 +190,15 @@ they describe.
 - Both payload entry points decode with `onExcessProperty: "error"` against
   the versioned payload schema; `window.__BALADE__` is typed `unknown`.
   The browser-safe `decodePayload` exported by `@balade/core` uses the same
-  schema for stored payloads and names unsupported safe integer versions with
-  `PayloadFormatUnsupported` before decoding their shape. Malformed versions,
-  including unsafe integers, remain typed `PayloadInvalid` errors.
+  schema for stored payloads, reads formats 1 and 2, and names other safe
+  integer versions with `PayloadFormatUnsupported` before decoding their shape.
+  Malformed versions, including unsafe integers, remain typed `PayloadInvalid`
+  errors. A file entry holds either its content or `contentOmitted` with blob
+  ids that must be 40 or 64 lowercase hex digits, never both.
+- Rebuilding a file's base from its pin content and diff
+  (`src/contract/content.ts`) is linear in both, checks every context and
+  changed line against the content, and fails with `PatchMismatch` instead of
+  producing other text; the viewer then shows the hunks without expansion.
 - The schema checks the shape and the HTTP/HTTPS protocol of `pr.url`. A
   walkthrough with no pull request carries no `pr` block, so it has no URL.
   Expensive consumers enforce their own length and work limits, as recorded below and in

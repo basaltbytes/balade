@@ -16,9 +16,11 @@ import {
   type ExplicitModel,
 } from "./agent/model.js";
 import type { InspectionTier } from "./authoring/package.js";
+import { fileContentPolicy, type FileContentLimitInvalid } from "./commands/build/content.js";
 import {
   buildErrorMessage,
   runBuild,
+  type BuildError,
   type BuildOptions as BuildPipelineOptions,
   type BuildOutcome,
 } from "./commands/build/pipeline.js";
@@ -79,6 +81,8 @@ export type {
   BuildOutcome,
   Built,
 } from "./commands/build/pipeline.js";
+export type { FileContentLimitInvalid } from "./commands/build/content.js";
+export type { FileStat, PayloadStats } from "./commands/build/stats.js";
 export type { SupersededWalkthrough } from "./commands/generate/output.js";
 export type {
   Generated,
@@ -220,7 +224,22 @@ export function generate(options: GenerateOptions): Promise<GenerationResult> {
   return Effect.runPromise(generateWalkthrough(options).pipe(Effect.provide(liveLayer)));
 }
 
-export interface CompilePayloadOptions extends PullRange {
+/** What a payload holds for each changed text file. */
+export interface FileContentOptions {
+  /**
+   * `"full"` (the default) keeps each file's content, so a reader can expand
+   * the context around a hunk. `"none"` keeps only each file's diff and blob
+   * ids, for a host that loads content on demand.
+   */
+  readonly fileContent?: "full" | "none";
+  /**
+   * With full content, a file larger than this many bytes at either side keeps
+   * only its diff. Defaults to 262144 (256 KiB); `"off"` turns the limit off.
+   */
+  readonly fileContentLimit?: number | "off";
+}
+
+export interface CompilePayloadOptions extends PullRange, FileContentOptions {
   /** A path inside the clone. */
   readonly repository: string;
   /** Walkthrough file, absolute or relative to `repository`; it may be outside the clone. */
@@ -235,12 +254,13 @@ export type CompileOutcome =
 /** Resolve a payload without gh, default-branch discovery, a renderer, or file writes. */
 export const compilePayloadEffect = Effect.fn("compilePayload")(
   function* (options: CompilePayloadOptions) {
-    const { repository, file, lang, ...range } = options;
+    const { repository, file, lang, fileContent: _, fileContentLimit: __, ...range } = options;
     const loadOptions: LoadOptions = {
       cwd: repository,
       repository,
       path: file,
       resolution: { ...range, _tag: "PullRange" },
+      fileContent: yield* contentPolicy(options),
     };
     if (lang !== undefined) loadOptions.lang = lang;
     const loaded = yield* loadWalkthrough(loadOptions);
@@ -249,7 +269,7 @@ export const compilePayloadEffect = Effect.fn("compilePayload")(
       ? ({ _tag: "NotCompiled", report } satisfies CompileOutcome)
       : ({ _tag: "Compiled", payload: loaded.payload, report } satisfies CompileOutcome);
   },
-  Effect.mapError((error) => withMessage(error, buildErrorMessage(error))),
+  Effect.mapError((error) => withMessage(error, libraryBuildErrorMessage(error))),
 );
 
 export function compilePayload(options: CompilePayloadOptions): Promise<CompileOutcome> {
@@ -292,7 +312,7 @@ export function check(file: string, options?: CheckOptions): Promise<CheckReport
   return Effect.runPromise(checkWalkthrough(file, options).pipe(Effect.provide(liveLayer)));
 }
 
-export interface BuildOptions {
+export interface BuildOptions extends FileContentOptions {
   /** What a relative `file` or `out` is resolved against. Defaults to the working directory. */
   readonly cwd?: string;
   /** Output path, absolute or relative to `cwd`. Defaults to `<walkthrough>.<format>` beside the file. */
@@ -314,6 +334,7 @@ export const buildWalkthrough = Effect.fn("buildWalkthrough")(
     const buildOptions: BuildPipelineOptions = {
       cwd: options.cwd ?? process.cwd(),
       paths: [file],
+      fileContent: yield* contentPolicy(options),
     };
     if (options.out !== undefined) buildOptions.out = options.out;
     if (options.lang !== undefined) buildOptions.lang = options.lang;
@@ -324,11 +345,20 @@ export const buildWalkthrough = Effect.fn("buildWalkthrough")(
       buildOptions.resolution = { ...options.range, _tag: "PullRange" };
     return yield* runBuild(buildOptions);
   },
-  Effect.mapError((error) => withMessage(error, buildErrorMessage(error))),
+  Effect.mapError((error) => withMessage(error, libraryBuildErrorMessage(error))),
 );
 
 export function build(file: string, options?: BuildOptions): Promise<BuildOutcome> {
   return Effect.runPromise(buildWalkthrough(file, options).pipe(Effect.provide(liveLayer)));
+}
+
+const contentPolicy = (options: FileContentOptions) =>
+  Effect.fromResult(fileContentPolicy(options.fileContent ?? "full", options.fileContentLimit));
+
+function libraryBuildErrorMessage(error: BuildError | FileContentLimitInvalid): string {
+  return error._tag === "FileContentLimitInvalid"
+    ? `\`fileContentLimit\` takes a positive number of bytes or "off", not ${error.value}.`
+    : buildErrorMessage(error);
 }
 
 /**

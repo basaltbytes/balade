@@ -9,18 +9,23 @@ import { basename, join, win32 } from "node:path";
 import {
   CommitUnresolvable,
   ContextResolver,
+  DEFAULT_FILE_CONTENT,
   PullHeader,
   type CommandFailed,
+  type FileContentPolicy,
   type PullResolution,
   type ResolveContext,
   type ResolveOptions,
   type SubmoduleUnreadable,
 } from "../contract/context.js";
+import { contentsFromPin, type FileContents } from "../contract/content.js";
 import { sha256 } from "../contract/hash.js";
 import { PayloadInvalid } from "../contract/payload.js";
 import { langOf } from "../contract/lang.js";
 import type {
   CheckDiagnostic,
+  ContentOmission,
+  FileDiff,
   FileEntry,
   FileStatus,
   PullRequest as PayloadPull,
@@ -120,6 +125,7 @@ const resolveContext = Effect.fn("resolveContext")(function* (options: ResolveOp
       files: [],
       changed: new Map(),
       blob: (path) => blobs.get(path) ?? Option.none(),
+      changedContent: () => Option.none(),
       submoduleUnreadable: unreadable,
     };
     return { ctx, diagnostics: undeclared };
@@ -160,7 +166,10 @@ const resolveContext = Effect.fn("resolveContext")(function* (options: ResolveOp
     level: "warning",
     file: options.file,
   }));
-  const entries = yield* hydrateFiles(snapshot);
+  const { entries, contents } = yield* hydrateFiles(
+    snapshot,
+    options.fileContent ?? DEFAULT_FILE_CONTENT,
+  );
   const changed = yield* readOverlay(root, snapshot.base, pin);
   const headDistance = Number(
     (yield* gitOut(["rev-list", "--count", `${pin}..${snapshot.head}`], root)).trim(),
@@ -171,18 +180,12 @@ const resolveContext = Effect.fn("resolveContext")(function* (options: ResolveOp
       .map((line) => line.trim())
       .filter((line) => line !== ""),
   );
-  /* The PR files already carry their content at the pin. Other referenced blobs
-     are fetched before compilation, so the compiler's lookup remains pure. */
+  /* The PR files' content at the pin is already read, the content the payload
+     leaves out included. Other referenced blobs are fetched before compilation,
+     so the compiler's lookup remains pure. */
   const held = new Map<string, Option.Option<readonly string[]>>();
-  for (const entry of entries) {
-    if (entry.diff !== null) {
-      held.set(
-        entry.path,
-        entry.diff.newContent === null
-          ? Option.none()
-          : Option.some(sourceLines(entry.diff.newContent)),
-      );
-    }
+  for (const [path, sides] of contents) {
+    held.set(path, sides.new === null ? Option.none() : Option.some(sourceLines(sides.new)));
   }
   const { blobs, unreadable } = yield* readPinnedSources(root, pin, held, options);
   const blob = (path: string): Option.Option<readonly string[]> => {
@@ -200,6 +203,7 @@ const resolveContext = Effect.fn("resolveContext")(function* (options: ResolveOp
     files: entries,
     changed,
     blob,
+    changedContent: (path) => Option.fromUndefinedOr(contents.get(path)),
     submoduleUnreadable: unreadable,
   };
   return { ctx, diagnostics: [...diagnostics, ...undeclared] };
@@ -547,14 +551,6 @@ const requireCommit = Effect.fn("requireCommit")(function* (
   return resolved.value;
 });
 
-const resolveObject = Effect.fn("resolveObject")(function* (root: string, revision: string) {
-  const out = yield* optionOnExitOne(gitOut(["rev-parse", "--verify", "--quiet", revision], root));
-  return Option.flatMap(out, (value) => {
-    const oid = value.trim();
-    return oid === "" ? Option.none() : Option.some(oid);
-  });
-});
-
 const symbolicHead = (root: string) =>
   optionOnExitOne(gitOut(["symbolic-ref", "--quiet", "--short", "HEAD"], root)).pipe(
     Effect.map(Option.map((out) => out.trim())),
@@ -730,6 +726,31 @@ function parseNameStatus(out: string): NameStatus[] {
   return records;
 }
 
+interface BlobIds {
+  /** `null` for an added file. */
+  readonly oldBlob: string | null;
+  /** `null` for a deleted file. */
+  readonly newBlob: string | null;
+}
+
+/**
+ * Both blob ids of every changed path, by its path at the pin, from
+ * `git diff --raw -z --no-abbrev`: `:<modes> <old id> <new id> <status>`, then
+ * one path, or two for a rename. The all-zero id marks the missing side.
+ */
+function parseBlobIds(out: string): Map<string, BlobIds> {
+  const absent = (id: string): string | null => (/^0+$/.test(id) ? null : id);
+  const parts = out.split("\0").filter((part) => part !== "");
+  const ids = new Map<string, BlobIds>();
+  for (let i = 0; i < parts.length;) {
+    const [, , oldId = "", newId = "", code = ""] = (parts[i] ?? "").split(" ");
+    const paths = code.startsWith("R") || code.startsWith("C") ? 2 : 1;
+    ids.set(parts[i + paths] ?? "", { oldBlob: absent(oldId), newBlob: absent(newId) });
+    i += 1 + paths;
+  }
+  return ids;
+}
+
 function statusOf(letter: string): FileStatus {
   return letter === "A" || letter === "D" || letter === "R" ? letter : "M";
 }
@@ -794,32 +815,120 @@ const readFileSummaries = Effect.fn("readFileSummaries")(function* (
 
 type OldPathFacet = { oldPath?: string };
 
-const hydrateFiles = Effect.fn("hydrateFiles")(function* (snapshot: ResolvedPull) {
+/** `check-attr` answers in batches, so a large pull request stays under every platform's argument limit. */
+const ATTRIBUTE_BATCH = 64;
+
+/**
+ * The paths `.gitattributes` marks `linguist-generated` at the pin. Git before
+ * 2.40 has no `--source`; it answers from the checkout's own attribute files.
+ */
+const generatedPaths = Effect.fn("generatedPaths")(function* (
+  root: string,
+  pin: string,
+  paths: readonly string[],
+) {
+  const generated = new Set<string>();
+  for (let start = 0; start < paths.length; start += ATTRIBUTE_BATCH) {
+    const batch = paths.slice(start, start + ATTRIBUTE_BATCH);
+    const query = ["-z", "linguist-generated", "--", ...batch];
+    const out = yield* gitOut(["check-attr", `--source=${pin}`, ...query], root).pipe(
+      Effect.catchTag("CommandFailed", (error) =>
+        error.code === 129 ? gitOut(["check-attr", ...query], root) : Effect.fail(error),
+      ),
+    );
+    /* NUL-separated `<path> <attribute> <value>` triples. */
+    const fields = out.split("\0");
+    for (let i = 0; i + 2 < fields.length; i += 3) {
+      const value = fields[i + 2];
+      if (value === "set" || value === "true") generated.add(fields[i] ?? "");
+    }
+  }
+  return generated;
+});
+
+/** Why `sides` stays out of the payload under `policy`, if it does. */
+function omission(
+  policy: FileContentPolicy,
+  generated: boolean,
+  sides: FileContents,
+): ContentOmission | undefined {
+  if (generated) return "generated";
+  if (policy._tag === "None") return "referenced";
+  const over = (content: string | null) =>
+    content !== null &&
+    Option.isSome(policy.limit) &&
+    Buffer.byteLength(content, "utf8") > policy.limit.value;
+  return over(sides.old) || over(sides.new) ? "large" : undefined;
+}
+
+/**
+ * The payload's diff of one text file. The base content is left out whenever
+ * the hunks applied in reverse to the pin content give it back, which is what
+ * every reader rebuilds; a diff git wrote some other way keeps it.
+ */
+function fileDiff(
+  status: FileStatus,
+  unified: string,
+  sides: FileContents,
+  blobs: BlobIds,
+  omitted: ContentOmission | undefined,
+): FileDiff {
+  if (omitted !== undefined) return { unified, contentOmitted: omitted, ...blobs };
+  const rebuilt = contentsFromPin(status, unified, sides.new);
+  return Result.isSuccess(rebuilt) && rebuilt.success.old === sides.old
+    ? { unified, newContent: sides.new }
+    : { unified, newContent: sides.new, oldContent: sides.old };
+}
+
+const hydrateFiles = Effect.fn("hydrateFiles")(function* (
+  snapshot: ResolvedPull,
+  policy: FileContentPolicy,
+) {
   const { root, base, pin } = snapshot;
+  /* The hunks must describe the stored bytes, which a reader rebuilds from:
+     no external diff program and no textconv filter. */
   const diffs = new Map(
-    splitDiff(yield* gitOut(["diff", "-M", "--unified=3", base, pin], root)).map((record) => [
-      record.path,
-      record,
-    ]),
+    splitDiff(
+      yield* gitOut(
+        ["diff", "-M", "--unified=3", "--no-color", "--no-ext-diff", "--no-textconv", base, pin],
+        root,
+      ),
+    ).map((record) => [record.path, record]),
+  );
+  const blobIds = parseBlobIds(
+    yield* gitOut(["diff", "-M", "--raw", "-z", "--no-abbrev", base, pin], root),
+  );
+  const blobsOf = (path: string): BlobIds => blobIds.get(path) ?? { oldBlob: null, newBlob: null };
+  const isText = (record: PullFile) => !record.binary && diffs.get(record.path)?.binary !== true;
+  const generated = yield* generatedPaths(
+    root,
+    pin,
+    snapshot.files.filter(isText).map((record) => record.path),
   );
 
-  const contents = new Map<string, string>();
-  const content = (sha: string, path: string) => {
-    const key = `${sha}:${path}`;
-    const cached = contents.get(key);
-    if (cached !== undefined) return Effect.succeed(cached);
-    return gitOut(["show", `${sha}:${path}`], root).pipe(
-      Effect.tap((out) => Effect.sync(() => contents.set(key, out))),
-    );
-  };
+  const read = (sha: string, path: string) => gitOut(["show", `${sha}:${path}`], root);
 
   const entries: FileEntry[] = [];
+  const contents = new Map<string, FileContents>();
   for (const record of snapshot.files) {
     const diff = diffs.get(record.path);
     const oldPath = record.oldPath ?? diff?.oldPath ?? undefined;
-    const binary = record.binary || diff?.binary === true;
-    const oldContent = record.status === "A" ? null : yield* content(base, oldPath ?? record.path);
-    const newContent = record.status === "D" ? null : yield* content(pin, record.path);
+    const unified = diff?.body ?? "";
+    let text: FileDiff | null = null;
+    if (isText(record)) {
+      const sides: FileContents = {
+        old: record.status === "A" ? null : yield* read(base, oldPath ?? record.path),
+        new: record.status === "D" ? null : yield* read(pin, record.path),
+      };
+      contents.set(record.path, sides);
+      text = fileDiff(
+        record.status,
+        unified,
+        sides,
+        blobsOf(record.path),
+        omission(policy, generated.has(record.path), sides),
+      );
+    }
     const renameFacet: OldPathFacet = {};
     if (oldPath !== undefined && record.status === "R") renameFacet.oldPath = oldPath;
     entries.push({
@@ -827,19 +936,13 @@ const hydrateFiles = Effect.fn("hydrateFiles")(function* (snapshot: ResolvedPull
       status: record.status,
       additions: record.additions,
       deletions: record.deletions,
-      hash: yield* entryHash(root, pin, record.path, diff?.body ?? ""),
+      hash: entryHash(record.path, blobsOf(record.path), unified),
       lang: langOf(record.path),
-      diff: binary
-        ? null
-        : {
-            unified: diff?.body ?? "",
-            oldContent,
-            newContent,
-          },
+      diff: text,
       ...renameFacet,
     });
   }
-  return entries;
+  return { entries, contents };
 });
 
 /**
@@ -847,12 +950,8 @@ const hydrateFiles = Effect.fn("hydrateFiles")(function* (snapshot: ResolvedPull
  * body, and hashing the empty string would give every one of them the same key:
  * the path plus the blob at the pin keeps them apart and moves when the bytes do.
  */
-const entryHash = (root: string, pin: string, path: string, body: string) => {
-  if (body !== "") return Effect.succeed(sha256(body));
-  return resolveObject(root, `${pin}:${path}`).pipe(
-    Effect.map((probe) => sha256(`${path}\0${Option.getOrElse(probe, () => "")}`)),
-  );
-};
+const entryHash = (path: string, blobs: BlobIds, body: string): string =>
+  body !== "" ? sha256(body) : sha256(`${path}\0${blobs.newBlob ?? ""}`);
 
 const readOverlay = Effect.fn("readOverlay")(function* (root: string, base: string, pin: string) {
   const overlay = new Map<string, ReadonlySet<number>>();

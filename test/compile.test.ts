@@ -1,11 +1,18 @@
-import { Effect } from "effect";
+import { Effect, Result } from "effect";
 import { afterAll, beforeAll, describe, expect, it } from "@effect/vitest";
+import { fileContents } from "../src/contract/content.js";
 import { loadWalkthrough, type LoadResult } from "../src/walkthrough/pipeline.js";
-import type { Payload } from "../src/contract/types.js";
+import type { FileEntry, Payload } from "../src/contract/types.js";
 import { sha256 } from "../src/contract/hash.js";
 import { firstBlock } from "./support/blocks.js";
 import { provideLive } from "./support/effect.js";
 import { createFixtureRepo, type FixtureRepo } from "./support/repo.js";
+
+/** Both sides of a text entry, the base rebuilt from the payload. */
+function sides(entry: FileEntry | undefined) {
+  if (entry?.diff == null) throw new Error("expected a text entry");
+  return Result.getOrThrow(fileContents(entry.status, entry.diff));
+}
 
 describe("compile", () => {
   let repo: FixtureRepo;
@@ -180,9 +187,10 @@ describe("compile", () => {
     );
     const added = payload.files.find((entry) => entry.path === "models/planning_allocation.py");
     expect(added?.status).toBe("A");
-    expect(added?.diff?.oldContent).toBeNull();
-    expect(added?.diff?.newContent).toContain("class PlanningAllocation");
-    expect(added?.diff?.unified.startsWith("@@")).toBe(true);
+    expect(added?.diff).toEqual({
+      unified: expect.stringMatching(/^@@/),
+      newContent: expect.stringContaining("class PlanningAllocation"),
+    });
   });
 
   it("resolves a pure rename and a moved-and-edited file", () => {
@@ -195,17 +203,18 @@ describe("compile", () => {
       lang: "xml",
     });
     /* A pure rename has no hunks: both sides are the same bytes. */
+    const renamedSides = sides(renamed);
     expect(renamed?.diff?.unified).toBe("");
-    expect(renamed?.diff?.newContent).toContain("planning.pool.item.list");
-    expect(renamed?.diff?.oldContent).toBe(renamed?.diff?.newContent);
+    expect(renamedSides.new).toContain("planning.pool.item.list");
+    expect(renamedSides.old).toBe(renamedSides.new);
 
     const moved = payload.files.find((entry) => entry.path === "utils/planning_helper.py");
     expect(moved).toMatchObject({ status: "R", oldPath: "models/planning_helper.py" });
     expect(moved?.additions).toBeGreaterThan(0);
     expect(moved?.deletions).toBeGreaterThan(0);
     expect(moved?.diff?.unified).toContain("+    live = [slot for slot in slots if is_live(slot)]");
-    expect(moved?.diff?.oldContent).toContain('"""Spread a charge over the given slots."""');
-    expect(moved?.diff?.newContent).toContain("ignoring cancelled ones");
+    expect(sides(moved).old).toContain('"""Spread a charge over the given slots."""');
+    expect(sides(moved).new).toContain("ignoring cancelled ones");
   });
 
   it("keys a body-less rename on its own path and blob", () => {

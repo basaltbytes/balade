@@ -5,8 +5,9 @@
  * which is how `walkthrough/` compiles without ever importing `git/`.
  */
 
-import { Context, Schema, type Effect, type Option } from "effect";
+import { Context, Option, Schema, type Effect } from "effect";
 import { PullUrl } from "./schema.js";
+import type { FileContents } from "./content.js";
 import type { PayloadInvalid } from "./payload.js";
 import type { CheckDiagnostic, FileEntry, PullRequest } from "./types.js";
 
@@ -31,6 +32,11 @@ export interface ResolveContext {
   changed: ReadonlyMap<string, ReadonlySet<number>>;
   /** Source lines of a file at the pinned commit; `None` when it does not exist. */
   blob(path: string): Option.Option<readonly string[]>;
+  /**
+   * A changed text file's whole content at both sides, including content the
+   * payload leaves out; `None` for a binary file or a path the PR did not change.
+   */
+  changedContent(path: string): Option.Option<FileContents>;
   /** Referenced paths `blob` cannot answer because their submodule is not readable in this clone. */
   submoduleUnreadable: ReadonlyMap<string, SubmoduleUnreadable>;
 }
@@ -47,8 +53,23 @@ export interface SubmoduleUnreadable {
 /** Pinned evidence the block compiler and preset macros consume, independent of Git. */
 export type BlockContext = Pick<
   ResolveContext,
-  "pin" | "files" | "changed" | "blob" | "submoduleUnreadable"
+  "pin" | "files" | "changed" | "blob" | "changedContent" | "submoduleUnreadable"
 >;
+
+/**
+ * What a payload holds for each changed text file: its content, except for
+ * generated files and files over `limit` bytes at either side, or no content
+ * at all. A file without content keeps its unified diff and its blob ids.
+ */
+export type FileContentPolicy =
+  | { readonly _tag: "Full"; readonly limit: Option.Option<number> }
+  | { readonly _tag: "None" };
+
+/** Every file's content, except a file over 256 KiB at either side. */
+export const DEFAULT_FILE_CONTENT: FileContentPolicy = {
+  _tag: "Full",
+  limit: Option.some(256 * 1024),
+};
 
 /** How a pull request range is anchored when it is not derived from the checkout. */
 export type PullResolution =
@@ -113,6 +134,8 @@ export interface ResolveOptions {
   resolution?: PullResolution;
   /** `false` skips gh entirely — CI without auth, and the test fixtures. */
   useGh?: boolean;
+  /** Defaults to `DEFAULT_FILE_CONTENT`. */
+  fileContent?: FileContentPolicy;
 }
 
 export interface ResolveResult {

@@ -87,6 +87,7 @@ describe("blocks without a repository", () => {
     files: [],
     changed: new Map(),
     blob: () => Option.none(),
+    changedContent: () => Option.none(),
     submoduleUnreadable: new Map(),
   };
 
