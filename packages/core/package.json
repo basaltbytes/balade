@@ -1,6 +1,6 @@
 {
   "name": "@balade/core",
-  "version": "0.21.0",
+  "version": "0.22.0",
   "description": "The balade walkthrough payload contract and portable clarification-answer check, for browsers and servers.",
   "keywords": [
     "balade",
