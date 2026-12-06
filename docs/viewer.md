@@ -25,7 +25,35 @@ by balade 0.20 and earlier, render as before.
 A changed file whose content the payload holds can expand the lines around each
 hunk. A file whose content was left out, because it is generated, over the build's
 size limit, or built with `--file-content none`, shows its changed lines and a
-notice in its row that says why they cannot be expanded.
+notice in its row that says why they cannot be expanded, unless the host loads it.
+
+## Load file content on demand
+
+A payload built with `balade build --file-content none` holds each changed
+file's diff and blob ids, not its content, which keeps a stored walkthrough
+small. Supply `loadFile` to let the reader expand the lines around a hunk:
+
+```ts
+import type { FileLoader, WalkthroughHost } from "@balade/viewer";
+
+const loadFile: FileLoader = async ({ path, commit, blob }, signal) => {
+  const response = await fetch(`/api/blobs/${encodeURIComponent(blob)}`, { signal });
+  if (!response.ok) throw new Error(`could not load ${path} at ${commit}`);
+  return response.text();
+};
+
+const host: WalkthroughHost = { loadFile };
+```
+
+The viewer calls `loadFile` when a reader opens a modified or renamed file
+whose content the payload left out. `commit` is the walkthrough's pinned commit
+and `blob` the file's git blob id there, so either one locates the content. An
+added or deleted file needs no request: its hunks hold all of it. The viewer
+asks once per blob for as long as it is mounted, shares the answer between rows,
+and aborts `signal` when it unmounts. It shows the hunks while the file loads,
+then the whole diff with expansion. A rejection, or text the hunks do not apply
+to, leaves the hunks with a notice that the file could not be loaded; opening
+the row again asks again. Keep `loadFile` stable, as the rest of the host.
 
 Review marks live in component memory unless you supply storage. Clarification
 controls appear when the host provides that capability:
@@ -156,6 +184,17 @@ export function Changes({ files }: { files: GitHubFile[] }) {
     />
   );
 }
+```
+
+A modified or renamed file that names its `head`, `{ commit, blob }` (GitHub's
+"List pull request files" returns the blob as `sha`), can be loaded by the same
+`loadFile` prop, so its row expands the lines around its hunks:
+
+```tsx
+<Diff
+  files={files.map((file) => ({ ...toDiffFile(file), head: { commit: headSha, blob: file.sha } }))}
+  loadFile={loadFile}
+/>
 ```
 
 Each `DiffFile` has a `patch`:

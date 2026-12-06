@@ -4,7 +4,9 @@
 import { Result, Schema } from "effect";
 import { fileContents } from "../../../src/contract/content";
 import { langOf } from "../../../src/contract/lang";
-import type { ContentOmission, FileEntry } from "../contract";
+import { BlobId } from "../../../src/contract/schema";
+import type { ContentOmission, FileEntry, FileStatus } from "../contract";
+import type { FileRequest } from "../host";
 
 const Count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 
@@ -32,19 +34,38 @@ export const DiffFile = Schema.Struct({
   patch: DiffPatch,
   test: Schema.optionalKey(Schema.Boolean),
   generated: Schema.optionalKey(Schema.Boolean),
+  /**
+   * The file's blob at the head and the commit it is read at. With `loadFile`,
+   * opening a modified or renamed file loads it, so the lines around its hunks
+   * can be expanded.
+   */
+  head: Schema.optionalKey(Schema.Struct({ commit: Schema.String, blob: BlobId })),
 });
 
 export type DiffPatch = typeof DiffPatch.Type;
 export type DiffFile = typeof DiffFile.Type;
 
+/** A row that shows only its hunks: a host's bare patch, or a file without content and why. */
+export type HunksOnly =
+  | { readonly _tag: "Patch" }
+  | { readonly _tag: "LeftOut"; readonly reason: ContentOmission | "unavailable" };
+
 /** What a row's diff is drawn from besides its hunks. */
 export type RowContent =
   /** The whole file at both sides, `null` where it does not exist: the lines around a hunk can be expanded. */
   | { readonly _tag: "Whole"; readonly old: string | null; readonly new: string | null }
-  /** A host's patch alone: the hunks, with nothing around them to expand or explain. */
-  | { readonly _tag: "Patch" }
-  /** A payload entry without its whole content: the hunks, and why there is nothing more. */
-  | { readonly _tag: "LeftOut"; readonly reason: ContentOmission | "unreadable" };
+  | HunksOnly
+  /**
+   * A modified or renamed file a host can load at the pin, its base then
+   * rebuilt from the hunks; `fallback` without a loader.
+   */
+  | {
+      readonly _tag: "Loadable";
+      readonly request: FileRequest;
+      readonly status: FileStatus;
+      readonly unified: string;
+      readonly fallback: HunksOnly;
+    };
 
 export type RowPatch =
   | {
@@ -70,19 +91,29 @@ export interface DiffRow {
 
 /**
  * A payload entry's whole content, its base rebuilt from the pin content and
- * the hunks when the payload leaves it out.
+ * the hunks. A modified file without content can be loaded by its blob.
  */
-function contentOfEntry(status: FileEntry["status"], diff: NonNullable<FileEntry["diff"]>) {
-  return Result.match(fileContents(status, diff), {
+function contentOfEntry(entry: FileEntry, diff: NonNullable<FileEntry["diff"]>, commit: string) {
+  return Result.match(fileContents(entry.status, diff), {
     onSuccess: (sides): RowContent => ({ _tag: "Whole", old: sides.old, new: sides.new }),
-    onFailure: (error): RowContent => ({
-      _tag: "LeftOut",
-      reason: error._tag === "ContentNotInPayload" ? error.reason : "unreadable",
-    }),
+    onFailure: (error): RowContent => {
+      if (error._tag === "PatchMismatch") return { _tag: "LeftOut", reason: "unavailable" };
+      const fallback: HunksOnly = { _tag: "LeftOut", reason: error.reason };
+      return "newBlob" in diff && diff.newBlob !== null
+        ? {
+            _tag: "Loadable",
+            request: { path: entry.path, commit, blob: diff.newBlob },
+            status: entry.status,
+            unified: diff.unified,
+            fallback,
+          }
+        : fallback;
+    },
   });
 }
 
-export function rowOfEntry(entry: FileEntry): DiffRow {
+/** `commit` is the walkthrough's pinned commit, which a loaded file is read at. */
+export function rowOfEntry(entry: FileEntry, commit: string): DiffRow {
   return {
     path: entry.path,
     oldPath: entry.oldPath,
@@ -96,7 +127,7 @@ export function rowOfEntry(entry: FileEntry): DiffRow {
         : {
             kind: "text",
             unified: entry.diff.unified,
-            content: contentOfEntry(entry.status, entry.diff),
+            content: contentOfEntry(entry, entry.diff, commit),
             truncated: false,
           },
     test: false,
@@ -108,6 +139,20 @@ export function rowOfEntry(entry: FileEntry): DiffRow {
 }
 
 const STATUS = { added: "A", modified: "M", removed: "D", renamed: "R" } as const;
+
+/** A host file's patch, which a host can complete by loading the file at its head. */
+function contentOfFile(file: DiffFile, text: string): RowContent {
+  const status = STATUS[file.status];
+  return file.head !== undefined && (status === "M" || status === "R")
+    ? {
+        _tag: "Loadable",
+        request: { path: file.path, commit: file.head.commit, blob: file.head.blob },
+        status,
+        unified: text,
+        fallback: { _tag: "Patch" },
+      }
+    : { _tag: "Patch" };
+}
 
 function rowOfFile(file: DiffFile): DiffRow {
   return {
@@ -122,7 +167,11 @@ function rowOfFile(file: DiffFile): DiffRow {
         ? {
             kind: "text",
             unified: file.patch.text,
-            content: { _tag: "Patch" },
+            /* A truncated patch cannot rebuild the base, so there is nothing to load for. */
+            content:
+              file.patch.truncated === true
+                ? { _tag: "Patch" }
+                : contentOfFile(file, file.patch.text),
             truncated: file.patch.truncated === true,
           }
         : file.patch,

@@ -18,7 +18,8 @@ import { FileBrowser, FileRow } from "./file-browser";
 function EntryRow({ entry }: { entry: FileEntry }) {
   const review = useReview();
   const sectionId = useSectionId();
-  const row = useMemo(() => rowOfEntry(entry), [entry]);
+  const { commit } = usePayload();
+  const row = useMemo(() => rowOfEntry(entry, commit), [entry, commit]);
   const sectionRef = entry.ref;
 
   return (

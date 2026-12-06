@@ -5,6 +5,7 @@ import type { Payload } from "./contract";
 import type { WalkthroughHost } from "./host";
 import { ensureLangs, withHighlightFallback } from "./highlight/shiki";
 import { NavigationProvider, useNavigation, type NavigationProps } from "./ui/navigation-context";
+import { FileContentProvider } from "./ui/file-content-context";
 import { PayloadProvider, usePayload } from "./ui/payload-context";
 import { QaProvider } from "./ui/qa-context";
 import { QaPanel, SelectionAsk } from "./ui/qa";
@@ -16,7 +17,7 @@ import { WalkthroughHeader, WalkthroughNav, WalkthroughSections } from "./ui/wal
 import { ViewportOverlay, ViewportProvider } from "./ui/viewport";
 
 export { Diff, type DiffProps, type DiffFile, type DiffPatch } from "./diff";
-export type { WalkthroughHost } from "./host";
+export type { FileLoader, FileRequest, WalkthroughHost } from "./host";
 export { ClarificationAgentUnavailable, ClarificationGenerationChanged } from "./host";
 export type {
   Payload,
@@ -129,9 +130,11 @@ function ViewerState({
       <PayloadProvider value={presentation}>
         <ReviewProvider value={review}>
           <QaProvider payload={payload} host={host?.clarifications}>
-            <ViewportProvider root={root} scrollRoot={scrollRoot}>
-              {children}
-            </ViewportProvider>
+            <FileContentProvider loadFile={host?.loadFile}>
+              <ViewportProvider root={root} scrollRoot={scrollRoot}>
+                {children}
+              </ViewportProvider>
+            </FileContentProvider>
           </QaProvider>
         </ReviewProvider>
       </PayloadProvider>

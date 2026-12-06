@@ -24,8 +24,9 @@ copy; syntax grammars and Pele load as separate chunks only when a
 walkthrough needs them. The stylesheet is scoped under `.balade-viewer` and uses
 `--balade-*` tokens, so it does not change the host page.
 
-Supply a `WalkthroughHost` to persist review marks or answer clarification
-questions. `Walkthrough.Root`, `Header`, `Nav`, `Sections` and `Clarifications`
+Supply a `WalkthroughHost` to persist review marks, answer clarification
+questions, or load the content of changed files a payload leaves out
+(`loadFile`, also a prop of `Diff`). `Walkthrough.Root`, `Header`, `Nav`, `Sections` and `Clarifications`
 arrange the review in your own layout, and `Diff` renders changed files without
 a walkthrough. The [integration guide](https://github.com/basaltbytes/balade/blob/main/docs/viewer.md)
 covers host adapters, navigation, theme tokens and CSP. MIT licensed.

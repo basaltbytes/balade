@@ -92,7 +92,7 @@ export interface Strings {
     test: string;
     generated: string;
     /** Why a file shows its changed lines without the lines around them. */
-    contentLeftOut: Record<"generated" | "large" | "referenced" | "unreadable", string>;
+    contentLeftOut: Record<"generated" | "large" | "referenced" | "unavailable", string>;
     open: (path: string) => string;
     unreadable: string;
   };
@@ -222,8 +222,8 @@ const en: Strings = {
         "Large file: the walkthrough holds only its changed lines, so the lines around them cannot be expanded.",
       referenced:
         "The walkthrough holds only this file's changed lines, so the lines around them cannot be expanded.",
-      unreadable:
-        "This file's content does not match its diff, so the lines around the changes cannot be expanded.",
+      unavailable:
+        "The whole file could not be loaded, so the lines around the changes cannot be expanded.",
     },
     open: (path) => `Open ${path}`,
     unreadable: "The file changes do not match the format this component reads.",
@@ -353,8 +353,8 @@ const fr: Strings = {
         "Fichier volumineux : la balade ne contient que ses lignes modifiées, les lignes voisines ne peuvent pas être dépliées.",
       referenced:
         "La balade ne contient que les lignes modifiées de ce fichier, les lignes voisines ne peuvent pas être dépliées.",
-      unreadable:
-        "Le contenu de ce fichier ne correspond pas à son diff, les lignes voisines des modifications ne peuvent pas être dépliées.",
+      unavailable:
+        "Le fichier complet n’a pas pu être chargé, les lignes voisines des modifications ne peuvent pas être dépliées.",
     },
     open: (path) => `Ouvrir ${path}`,
     unreadable: "Les modifications de fichiers ne correspondent pas au format lu par ce composant.",

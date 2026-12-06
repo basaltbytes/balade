@@ -442,7 +442,8 @@ either side. The viewer shows their changed lines and says why it cannot expand
 them. Change the limit with `--file-content-limit 1m` (bytes, or KiB and MiB
 with `k` and `m`), or turn it off with `--file-content-limit off`.
 `--file-content none` keeps only the diff and blob ids of every changed file, for
-a host that stores payloads and loads file content separately. The walkthrough's
+a host that stores payloads and loads file content on demand through the
+viewer's `loadFile` ([docs/viewer.md](docs/viewer.md)). The walkthrough's
 own excerpts stay in the payload either way. The library takes the same choices
 as `fileContent: "full" | "none"` and `fileContentLimit: number | "off"` on
 `build` and `compilePayload`.
@@ -547,9 +548,10 @@ import "@balade/viewer/viewer.css";
 <WalkthroughView payload={payload} />;
 ```
 
-Supply a `WalkthroughHost` to persist review marks or answer clarification
-questions. `Walkthrough.Root`, `Header`, `Nav`, `Sections` and `Clarifications`
-let you arrange the review in your own layout. `Diff` renders a pull request's
+Supply a `WalkthroughHost` to persist review marks, answer clarification
+questions, or load the content of changed files that a `--file-content none`
+payload leaves out (`loadFile`). `Walkthrough.Root`, `Header`, `Nav`, `Sections`
+and `Clarifications` let you arrange the review in your own layout. `Diff` renders a pull request's
 changed files in the same diff browser without a walkthrough. Each instance
 keeps its browser state and CSS scoped to the viewer. Shiki, Pele, Octicons,
 Effect and React are dependencies or peers rather than bundled copies, so your

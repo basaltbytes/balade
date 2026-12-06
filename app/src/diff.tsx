@@ -1,8 +1,10 @@
 import { Result } from "effect";
 import { useMemo, type CSSProperties, type MouseEvent } from "react";
 import { decodeDiffFiles, hostHref, totals, type DiffFile } from "./data/diff-files";
+import type { FileLoader } from "./host";
 import type { Lang } from "./i18n";
 import { Octicon } from "./ui/octicon";
+import { FileContentProvider } from "./ui/file-content-context";
 import { RenderRuntimeProvider } from "./ui/render-runtime";
 import { StringsProvider, useStrings } from "./ui/strings";
 import { FileBrowser, FileRow } from "./widgets/file-browser";
@@ -20,6 +22,11 @@ export interface DiffProps {
   readonly fileHref?: (file: DiffFile) => string | undefined;
   /** Runs when the reader follows a file's link; call `preventDefault` to route in the app. */
   readonly onFileOpen?: (file: DiffFile, event: MouseEvent<HTMLElement>) => void;
+  /**
+   * Loads a modified or renamed file that names its `head`, when its row opens,
+   * so the lines around its hunks can be expanded. Keep it stable.
+   */
+  readonly loadFile?: FileLoader;
   readonly className?: string;
   readonly style?: CSSProperties;
 }
@@ -104,6 +111,7 @@ export function Diff({
   defaultExpanded = false,
   fileHref,
   onFileOpen,
+  loadFile,
   className,
   style,
 }: DiffProps) {
@@ -111,12 +119,14 @@ export function Diff({
     <RenderRuntimeProvider>
       <StringsProvider lang={lang}>
         <div className={`balade-viewer ${className ?? ""}`} style={style} lang={lang}>
-          <DiffFiles
-            files={files}
-            defaultExpanded={defaultExpanded}
-            fileHref={fileHref}
-            onFileOpen={onFileOpen}
-          />
+          <FileContentProvider loadFile={loadFile}>
+            <DiffFiles
+              files={files}
+              defaultExpanded={defaultExpanded}
+              fileHref={fileHref}
+              onFileOpen={onFileOpen}
+            />
+          </FileContentProvider>
         </div>
       </StringsProvider>
     </RenderRuntimeProvider>

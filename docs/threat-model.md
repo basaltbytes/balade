@@ -206,10 +206,17 @@ they describe.
 
 **Embedded host boundary**
 
-- `@balade/viewer` imports no browser fetch or storage layer. All review and Q&A
-  IO passes through the supplied `WalkthroughHost`; omitting it leaves marks in
-  memory and removes clarification controls. The standalone app supplies its
-  HTTP/localStorage adapter through that same boundary.
+- `@balade/viewer` imports no browser fetch or storage layer. All review, Q&A
+  and file-content IO passes through the supplied `WalkthroughHost` or the
+  `Diff` props; omitting them leaves marks in memory, removes clarification
+  controls and shows files without content as their hunks. The standalone app
+  supplies its HTTP/localStorage adapter through that same boundary.
+- `loadFile` requests carry a path from the pull request, a commit and a blob id
+  that the schema holds to 40 or 64 hex digits. A host treats the path as
+  untrusted when it builds a URL or a query from it. The text a host returns
+  reaches the diff view only after the row's hunks apply to it, checked line by
+  line (`app/src/data/file-content.ts`); text they do not fit, a rejection or a
+  value that is not a string leaves the row with its hunks and a notice.
 - Root strictly decodes payloads before any sink. Host review and Q&A responses,
   including subscription updates and answer blocks, pass through the canonical
   parsers; Q&A state must match the displayed walkthrough, PR and commit.
