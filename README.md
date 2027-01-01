@@ -192,6 +192,43 @@ its state over herdr's socket API: working while it authors, blocked while a
 login or model prompt waits for you, done when the walkthrough is ready. No
 setup is needed; outside herdr the reporting is off.
 
+### Use a gateway with its own API key
+
+For an OpenAI-compatible gateway, merge this entry into `providers` in
+`.balade/pi/models.json` under your home directory. Choose a fresh provider
+name to keep logins separate. Replace the URL and model ID with your gateway's values. The model
+must support streaming tool calls.
+
+```json
+{
+  "providers": {
+    "gateway": {
+      "baseUrl": "https://gateway.example.com/team/v1",
+      "api": "openai-completions",
+      "apiKey": "$BALADE_GATEWAY_KEY",
+      "models": [{ "id": "your-model-id" }]
+    }
+  }
+}
+```
+
+Set `BALADE_GATEWAY_KEY` in the environment of the shell that runs balade.
+Keep the `$` in the file. The client appends `/chat/completions`, so this
+example posts to `/team/v1/chat/completions`. Only use a gateway you trust
+with the key, PR content and questions.
+
+```sh
+npx balade agent setup --provider gateway --model your-model-id
+npx balade generate 96 --no-open
+```
+
+Use your PR number in place of `96`. Open the generated walkthrough with
+the printed command and choose **Ask agent** to use the saved model for
+live Q&A too. Restart any already running viewer after changing the settings.
+To switch back, select your previous model with `balade agent setup`, remove
+the gateway entry and unset the variable. This setup is for API keys only.
+It does not redirect OAuth subscriptions.
+
 ## Walkthrough format
 
 The frontmatter identifies the PR and commit:
